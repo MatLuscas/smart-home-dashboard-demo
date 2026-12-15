@@ -153,4 +153,6 @@ tools/        Generator für den Grundriss
 
 Foto des Xpeng L03: © XPENG (Konfigurator). Das Projekt ist privat, nicht kommerziell und steht in keiner Verbindung zu XPENG.
 
+Der Code ist zum Anschauen da. Wer etwas davon verwenden möchte, kann sich gern bei mir melden.
+
 Mats Sauermann · https://github.com/MatLuscas
