@@ -80,6 +80,7 @@ Vorgehensweise für neue Features: Anforderungen aus dem Alltag aufnehmen, prior
 
 | Entscheidung | Warum |
 |---|---|
+| HTTPS auch im Heimnetz (eigenes Zertifikat) | Über das System läuft die gesamte Wohnungssteuerung mit teils sensiblen Keys/Daten. Mir ist wichtig, dass dies auch im Heimnetz nicht abgefangen werden kann. |
 | Live-Daten als Angular-Signals | Die Oberfläche reagiert sofort, ohne Neuladen, und jede Seite nimmt sich nur die Zustände, die sie braucht. |
 | Rechenlogik getrennt von der Oberfläche (`*.calc.ts`) | Berechnungen wie die Energieauswertung lassen sich so gezielt testen. Fehler fallen in den Tests auf und nicht erst, wenn das Licht nicht angeht. Außerdem ist es aus Code-Quality-Gründen sinnvoller und ordentlicher, Anzeige- und Rechenlogik zu trennen. |
 | (Hier:) Demo-Modus mit simuliertem Home Assistant | Der echte Service wird per Dependency Injection gegen einen simulierten ausgetauscht. So lässt sich alles ausprobieren, ohne dass private Daten öffentlich werden. |
@@ -102,7 +103,7 @@ Wichtig ist mir von Anfang an aber gewesen, dass der Code so geschrieben ist, da
 
 Angular 21 · TypeScript (Signals, zoneless) · SCSS · Home Assistant WebSocket API · Vitest · GitHub Actions
 
-- Über 20.000 Zeilen, 20 Test-Suites mit 137 Tests
+- Über 20.000 Zeilen, 21 Test-Suites mit 148 Tests
 - CI mit Lint, Tests, Typprüfung und Build, danach Deploy der Demo auf GitHub Pages
 - Die Demo (`src/app/demo/`) simuliert eine ganze Wohnung: Lichter, Stromverbrauch mit laufenden Geräten, ein ladendes E-Auto, den fahrenden Saugroboter. `?zeit=tag` oder `?zeit=abend` stellt die Tageszeit ein, `?seite=rooms|vacuum|energy|household` öffnet direkt eine Seite.
 
