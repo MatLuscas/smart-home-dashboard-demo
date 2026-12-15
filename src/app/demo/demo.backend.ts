@@ -6,6 +6,7 @@ import { statId } from '../core/power.model';
 import { Hass, HassConnection } from '../core/hass.types';
 import { DEMO_PRIVATE, DEMO_USER, DEMO_USERS, demoEvents, noise } from './demo-data';
 import { DEMO_LOADS, loadDayRows, meterRows, powerHistory, spotAt, stromResult, CAR_ID, carHourRows, carPowerHistory, odometerRows } from './demo-energy';
+import { isWindow } from './demo-climate';
 import { CAR, DemoHome } from './demo-home';
 import { mapFile } from './demo-vacuum';
 
@@ -121,6 +122,8 @@ export class DemoBackend extends HassBackend {
     for (const id of (msg['entity_ids'] as string[]) ?? []) {
       if (id === POWER_METER.power) { out[id] = powerHistory(from); continue; }
       if (id === CAR.power) { out[id] = carPowerHistory(from); continue; }
+      if (this.home.climate.has(id)) { out[id] = this.home.climate.history(id, from); continue; }
+      if (isWindow(id)) { out[id] = this.home.climate.windowHistory(id, from); continue; }
       const e = this.home.states[id];
       if (!e) continue;
       const v = Number(e.state);
@@ -188,6 +191,11 @@ export class DemoBackend extends HassBackend {
       const rows = [];
       const toner = id.includes('toner');
       for (let t = Math.max(start, Date.now() - 800 * DAY); t < end; t += step) {
+        if (this.home.climate.has(id)) {
+          const x = [0.125, 0.375, 0.625, 0.875].map((f) => this.home.climate.past(id, Math.min(Date.now(), t + f * step)));
+          rows.push({ start: t, end: t + step, mean: x.reduce((a, b) => a + b, 0) / 4, min: Math.min(...x), max: Math.max(...x) });
+          continue;
+        }
         const age = (Date.now() - t) / DAY;
         const mean = toner ? Math.min(100, v + ((age % 180) / 180) * (100 - v)) : v + Math.sin(((new Date(t).getHours() - 15) / 24) * 2 * Math.PI) * 1.2 + (noise(t / step) - 0.5) * 0.6;
         rows.push({ start: t, end: t + step, mean, min: mean - 0.6, max: mean + 0.6 });

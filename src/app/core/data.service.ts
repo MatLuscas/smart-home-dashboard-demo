@@ -204,6 +204,6 @@ export function weatherIcon(condition: string): string {
 }
 
 /** Wasser in der Luft in g/m³ (Magnus-Formel), nur so lassen sich drinnen und draussen vergleichen */
-function absoluteHumidity(t: number, rh: number) {
+export function absoluteHumidity(t: number, rh: number) {
   return (6.112 * Math.exp((17.67 * t) / (t + 243.5)) * rh * 2.1674) / (273.15 + t);
 }

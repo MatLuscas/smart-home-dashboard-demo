@@ -3,7 +3,8 @@ import { VACUUM } from '../core/config';
 import { readTrace, readZones } from '../core/vacuum-map';
 import { CAR, DemoHome } from './demo-home';
 import { cleaningRoute, mapFile } from './demo-vacuum';
-import { CAR_ID, SESSION_START, powerAt, stromResult } from './demo-energy';
+import { outsideTemp } from './demo-climate';
+import { CAR_ID, SESSION_START, carSession, powerAt, stromResult } from './demo-energy';
 
 describe('DemoHome', () => {
   beforeAll(() => vi.useFakeTimers());
@@ -31,15 +32,42 @@ describe('DemoHome', () => {
     expect(home.value('light.esszimmer_licht')).toBe('off');
   });
 
-  it('zaehlt das Laden des Autos im Hausstrom mit', () => {
-    const p = powerAt(SESSION_START - 30 * 60_000);
-    expect(p.parts.find((x) => x.id === CAR_ID)?.w).toBeGreaterThan(10_000);
-    expect(p.w).toBeGreaterThan(10_000);
+  it('zaehlt das Laden des Autos im Hausstrom mit, aber nicht dauernd', () => {
+    const day = new Date(SESSION_START).setHours(0, 0, 0, 0);
+    const s = carSession(new Date(day - 1).setHours(0, 0, 0, 0))!;
+    expect(powerAt((s.from + s.to) / 2).w).toBeGreaterThan(10_000);
+    expect(powerAt(s.to + 60_000).parts.some((x) => x.id === CAR_ID)).toBe(false);
+    expect(powerAt(SESSION_START).parts.some((x) => x.id === CAR_ID)).toBe(false);
     expect(stromResult().known.some((l) => l.id === CAR_ID && l.icon === 'car')).toBe(true);
+  });
+
+  it('kuehlt einen Raum bei offenem Fenster aus und erholt sich danach', () => {
+    const home = new DemoHome();
+    const t = () => Number(home.value('sensor.schlafzimmer_klima_temperatur'));
+    const rh = () => Number(home.value('sensor.schlafzimmer_klima_luftfeuchtigkeit'));
+    const kitchen = home.value('sensor.kuche_temperatur');
+    const before = [t(), rh()];
+    home.call('homeassistant', 'toggle', {}, { entity_id: 'binary_sensor.schlafzimmer_fenster' });
+    vi.advanceTimersByTime(2 * 60_000);
+    const aired = [t(), rh()];
+    // Im Sommer ist draussen kaum ein Unterschied, deshalb nur dann genau pruefen, wenn es draussen kalt ist
+    if (outsideTemp(Date.now()) < 10) {
+      expect(aired[0]).toBeLessThan(before[0] - 1.5);
+      expect(aired[1]).toBeLessThan(before[1] - 5);
+      expect(Math.abs(Number(home.value('sensor.kuche_temperatur')) - Number(kitchen))).toBeLessThan(0.5);
+    }
+    const rows = home.climate.history('sensor.schlafzimmer_klima_temperatur', SESSION_START - 3 * 3_600_000);
+    expect(Number(rows.at(-1)!.s)).toBe(aired[0]);
+    expect(home.climate.windowHistory('binary_sensor.schlafzimmer_fenster', SESSION_START - 3_600_000).at(-1)!.s).toBe('on');
+    home.call('homeassistant', 'toggle', {}, { entity_id: 'binary_sensor.schlafzimmer_fenster' });
+    vi.advanceTimersByTime(15 * 60_000);
+    expect(Math.abs(t() - before[0])).toBeLessThan(0.5);
   });
 
   it('laedt das Auto bis zum Ladeziel und laesst es steuern', () => {
     const home = new DemoHome();
+    expect(home.value(CAR.charging)).toBe('off');
+    home.call('switch', 'turn_on', {}, { entity_id: CAR.switch });
     expect(home.value(CAR.charging)).toBe('on');
     expect(Number(home.value(CAR.power))).toBeGreaterThan(9);
     home.call('number', 'set_value', { value: 60 }, { entity_id: CAR.limit });

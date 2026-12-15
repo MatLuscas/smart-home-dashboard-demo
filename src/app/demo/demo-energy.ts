@@ -37,24 +37,20 @@ export const WASHER_RUN = { from: SESSION_START - 4 * HOUR - 10 * MIN, to: SESSI
 
 type Run = { id: string; from: number; to: number; w: (t: number) => number };
 
+/** Was das Auto heute geladen hat: leer, bis jemand das Laden startet */
+export const carLog: { t: number; w: number }[] = [];
+
 /**
- * Laden des Autos: heute aus dem, was die Simulation aufzeichnet (seit 70 Minuten an der Wallbox, dann live), an frueheren
- * Tagen etwa jeden dritten Abend 8 bis 26 kWh mit 11 kW.
+ * Ladevorgaenge an frueheren Tagen: etwa jede dritte Nacht 8 bis 26 kWh mit 11 kW, wenn der Strom guenstig ist. Die letzte
+ * war gestern, heute hat das Auto noch nicht geladen.
  */
-// Die Wallbox faehrt die Leistung in den ersten Minuten hoch, danach bleibt sie bei rund 11 kW
-export const carLog: { t: number; w: number }[] = [
-  { t: SESSION_START - 70 * MIN, w: 3_400 },
-  { t: SESSION_START - 69 * MIN, w: 7_600 },
-  { t: SESSION_START - 68 * MIN, w: 10_400 },
-  { t: SESSION_START - 66 * MIN, w: 10_900 },
-  { t: SESSION_START - 41 * MIN, w: 10_600 },
-  { t: SESSION_START - 18 * MIN, w: 10_900 },
-];
 export function carSession(day: number) {
-  if (noise(day / DAY + 991) > 0.38) return null;
+  const today = dayStart(SESSION_START);
+  const last = day === dayStart(today - DAY / 2);
+  if (day >= today || (!last && noise(day / DAY + 991) > 0.38)) return null;
   const kwh = 8 + noise(day / DAY + 17) * 18;
-  const from = day + (18 * 60 + Math.floor(noise(day / DAY + 5) * 180)) * MIN;
-  return { from, to: Math.min(day + DAY, from + (kwh / 10.9) * HOUR), kwh };
+  const from = day + (45 + Math.floor(noise(day / DAY + 5) * 105)) * MIN;
+  return { from, to: from + (kwh / 10.9) * HOUR, kwh };
 }
 function carW(t: number) {
   if (t >= dayStart(SESSION_START)) {
@@ -75,6 +71,12 @@ function runsOf(day: number): Run[] {
   const kettle = at(6, 50 + Math.floor(r() * 40));
   runs.push({ id: 'wasserkocher', from: kettle, to: kettle + 3 * MIN, w: () => 2000 });
   if (r() < 0.6) { const k2 = at(15, Math.floor(r() * 90)); runs.push({ id: 'wasserkocher', from: k2, to: k2 + 3 * MIN, w: () => 2010 }); }
+  // Mittags kocht nur manchmal jemand, am Wochenende oefter
+  const weekend = [0, 6].includes(new Date(day).getDay());
+  if (r() < (weekend ? 0.8 : 0.4)) {
+    const lunch = at(12, 5 + Math.floor(r() * 40));
+    runs.push({ id: 'stove', from: lunch, to: lunch + 21 * MIN, w: (t) => (t - lunch < 5 * MIN ? 1800 : Math.floor((t - lunch) / MIN) % 2 ? 900 : 300) });
+  }
   const cook = at(18, Math.floor(r() * 45));
   runs.push({ id: 'stove', from: cook, to: cook + 32 * MIN, w: (t) => (t - cook < 7 * MIN ? 1900 : Math.floor((t - cook) / MIN) % 2 ? 1050 : 320) });
   if (r() < 0.45) {

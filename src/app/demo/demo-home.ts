@@ -2,7 +2,8 @@ import { AUTOMATION_GROUPS, BALCONY_SHOWN, COVER, DRYER, ENERGY, GUEST, LIGHT_AD
 import { sunTimes } from '../core/sun';
 import { HassEntity } from '../core/hass.types';
 import { DEMO_LOCATION, DEMO_PRIVATE, DEMO_USER, DemoTodo, demoTodos, noise } from './demo-data';
-import { DRYER_RUN, METER_NOW, carLog, SESSION_START, WASHER_RUN, liveSamples, powerAt, spotAt, spotData } from './demo-energy';
+import { DemoClimate, OUTSIDE_HUMIDITY, airings, outsideTemp } from './demo-climate';
+import { DRYER_RUN, METER_NOW, carLog, carSession, SESSION_START, WASHER_RUN, liveSamples, powerAt, spotAt, spotData } from './demo-energy';
 import { cleaningRoute } from './demo-vacuum';
 
 const MIN = 60_000;
@@ -47,6 +48,8 @@ export class DemoHome {
   private todoListeners: { entity: string; cb: (items: DemoTodo[]) => void }[] = [];
   /** Saugroboter: geplante Route, wie weit er ist, und der Verlauf der letzten Reinigung */
   readonly robot = { route: [] as { x: number; y: number; travel: boolean }[], step: 0, trace: [] as { x: number; y: number; travel: boolean }[], pos: null as { x: number; y: number } | null, mop: true };
+  /** Temperatur und Luftfeuchte der Raeume, abhaengig von den Fenstern */
+  readonly climate = new DemoClimate();
   private coverTarget: number | null = null;
 
   constructor() {
@@ -124,10 +127,12 @@ export class DemoHome {
     // Fenster, Tueren, Melder
     const contact = (id: string, name: string, cls: string, open = false, since = 3 * HOUR) =>
       this.set(id, open ? 'on' : 'off', { friendly_name: name, device_class: cls }, now - since);
-    contact('binary_sensor.balkon_tur', 'Balkontür', 'door');
-    contact('binary_sensor.schlafzimmer_fenster', 'Schlafzimmer Fenster', 'window', false, 2 * HOUR);
-    contact('binary_sensor.kuche_fenster', 'Küche Fenster', 'window');
-    contact('binary_sensor.buro_fenster', 'Büro Fenster', 'window');
+    // Zuletzt gelueftet: Ende der letzten Lueftungszeit, die auch der Verlauf zeigt
+    const aired = (id: string) => now - (airings(id, now - 2 * 24 * HOUR).at(-1)?.to ?? now - 3 * HOUR);
+    contact('binary_sensor.balkon_tur', 'Balkontür', 'door', false, aired('binary_sensor.balkon_tur'));
+    contact('binary_sensor.schlafzimmer_fenster', 'Schlafzimmer Fenster', 'window', false, aired('binary_sensor.schlafzimmer_fenster'));
+    contact('binary_sensor.kuche_fenster', 'Küche Fenster', 'window', false, aired('binary_sensor.kuche_fenster'));
+    contact('binary_sensor.buro_fenster', 'Büro Fenster', 'window', false, aired('binary_sensor.buro_fenster'));
     contact('binary_sensor.wohnungstur', 'Wohnungstür', 'door', false, 47 * MIN);
     contact('binary_sensor.presence_45', 'Bewegung Flur', 'motion', false, 6 * MIN);
     contact('binary_sensor.presence_46', 'Bewegung Küche', 'motion', true, 1 * MIN);
@@ -138,12 +143,13 @@ export class DemoHome {
     this.set(LOCK.entity, 'locked', { friendly_name: 'Haustür' }, now - 47 * MIN);
     this.set(COVER.entity, 'open', { friendly_name: 'Rollladen Schlafzimmer', current_position: 100, device_class: 'shutter' }, now - 7 * HOUR);
 
-    // E-Auto: seit gut einer Stunde an der Wallbox, laedt bis 80 %
+    // E-Auto: steht an der Wallbox, zuletzt hat es in der Nacht auf gestern geladen. Laden startet man auf der Energie-Seite
     const plugged = now - 70 * MIN;
+    const lastCharge = carSession(new Date(now).setHours(0, 0, 0, 0) - 12 * HOUR)?.to ?? plugged;
     this.set(CAR.soc, 62.4, { friendly_name: 'Xpeng L03 Ladestand', unit_of_measurement: '%', device_class: 'battery' });
     this.set(CAR.limit, 80, { friendly_name: 'Xpeng L03 Ladeziel', min: 50, max: 100, step: 10, unit_of_measurement: '%' });
-    this.set(CAR.switch, 'on', { friendly_name: 'Xpeng L03 Laden' }, plugged);
-    this.set(CAR.charging, 'on', { friendly_name: 'Xpeng L03 lädt', device_class: 'battery_charging' }, plugged);
+    this.set(CAR.switch, 'off', { friendly_name: 'Xpeng L03 Laden' }, plugged);
+    this.set(CAR.charging, 'off', { friendly_name: 'Xpeng L03 lädt', device_class: 'battery_charging' }, lastCharge);
     this.set(CAR.climate, 'off', { friendly_name: 'Xpeng L03 Klima', hvac_modes: ['off', 'heat_cool'], temperature: 21, current_temperature: 6, min_temp: 16, max_temp: 28, target_temp_step: 0.5 });
     this.set(CAR.lock, 'locked', { friendly_name: 'Xpeng L03' }, plugged);
     for (const [id, name] of [['switch.xpeng_l03_enteisen', 'Enteisen'], ['switch.xpeng_l03_sitzheizung', 'Sitzheizung']]) this.set(id, 'off', { friendly_name: `Xpeng L03 ${name}` });
@@ -151,7 +157,7 @@ export class DemoHome {
     this.set(CAR.doors, 'off', { friendly_name: 'Xpeng L03 Türen', device_class: 'door' }, plugged);
     this.set(CAR.odometer, 8412, { friendly_name: 'Xpeng L03 Kilometerstand', unit_of_measurement: 'km' });
     this.set(CAR.location, 'home', { friendly_name: 'Xpeng L03', source_type: 'gps' }, plugged);
-    this.set(CAR.wallboxToday, 12.8, { friendly_name: 'Wallbox heute', unit_of_measurement: 'kWh', device_class: 'energy' });
+    this.set(CAR.wallboxToday, 0, { friendly_name: 'Wallbox heute', unit_of_measurement: 'kWh', device_class: 'energy' });
     this.set(CAR.wallboxTotal, 2416.3, { friendly_name: 'Wallbox gesamt', unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
     this.carStep(0);
 
@@ -169,14 +175,14 @@ export class DemoHome {
     battery('sensor.stromzaehler_batteriestand', 'Stromzähler Batterie', 68);
 
     // Klima
-    const climate = (t: string, hum: string, temp: number, rh: number, name: string) => {
-      this.set(t, temp, { friendly_name: `${name} Temperatur`, unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' });
-      this.set(hum, rh, { friendly_name: `${name} Luftfeuchte`, unit_of_measurement: '%', device_class: 'humidity', state_class: 'measurement' });
+    const climate = (t: string, hum: string, name: string) => {
+      this.set(t, this.climate.value(t), { friendly_name: `${name} Temperatur`, unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' });
+      this.set(hum, this.climate.value(hum), { friendly_name: `${name} Luftfeuchte`, unit_of_measurement: '%', device_class: 'humidity', state_class: 'measurement' });
     };
-    climate('sensor.kuche_temperatur', 'sensor.kuche_luftfeuchte', 21.4, 52, 'Küche');
-    climate('sensor.wohnzimmer_temperatur', 'sensor.wohnzimmer_luftfeuchte', 21.9, 47, 'Wohnzimmer');
-    climate('sensor.schlafzimmer_klima_temperatur', 'sensor.schlafzimmer_klima_luftfeuchtigkeit', 18.6, 58, 'Schlafzimmer');
-    climate('sensor.schlafzimmer_homepod_temperatur', 'sensor.schlafzimmer_homepod_luftfeuchte', 18.9, 57, 'HomePod Schlafzimmer');
+    climate('sensor.kuche_temperatur', 'sensor.kuche_luftfeuchte', 'Küche');
+    climate('sensor.wohnzimmer_temperatur', 'sensor.wohnzimmer_luftfeuchte', 'Wohnzimmer');
+    climate('sensor.schlafzimmer_klima_temperatur', 'sensor.schlafzimmer_klima_luftfeuchtigkeit', 'Schlafzimmer');
+    climate('sensor.schlafzimmer_homepod_temperatur', 'sensor.schlafzimmer_homepod_luftfeuchte', 'HomePod Schlafzimmer');
 
     // Personen, Fahrzeiten, Zone
     this.set('person.alex', 'home', { friendly_name: 'Alex', user_id: DEMO_USER.id, source: 'device_tracker.telefon_alex' }, now - 3 * HOUR);
@@ -357,11 +363,10 @@ export class DemoHome {
 
   private weather() {
     const now = new Date();
-    const winter = Math.cos(((now.getMonth() + 0.5) / 12) * 2 * Math.PI);
-    const temp = Math.round((11 - 9 * winter + 3 * Math.sin(((now.getHours() - 9) / 24) * 2 * Math.PI)) * 10) / 10;
+    const temp = Math.round(outsideTemp(now.getTime()) * 10) / 10;
     const night = now.getHours() < 7 || now.getHours() >= 17;
     this.set('weather.forecast_home', night ? 'clear-night' : 'partlycloudy', {
-      friendly_name: 'Zuhause', temperature: temp, apparent_temperature: temp - 2, humidity: 81, pressure: 1018, wind_speed: 11.2, wind_bearing: 240,
+      friendly_name: 'Zuhause', temperature: temp, apparent_temperature: temp - 2, humidity: OUTSIDE_HUMIDITY, pressure: 1018, wind_speed: 11.2, wind_bearing: 240,
       cloud_coverage: 45, dew_point: temp - 3, uv_index: 0.4, temperature_unit: '°C', wind_speed_unit: 'km/h', pressure_unit: 'hPa',
     });
   }
@@ -404,7 +409,10 @@ export class DemoHome {
     ev(now - 47 * MIN, { entity_id: 'binary_sensor.wohnungstur', state: 'on', name: 'Wohnungstür' });
     ev(now - 46 * MIN, { entity_id: 'binary_sensor.wohnungstur', state: 'off', name: 'Wohnungstür' });
     ev(now - 12 * MIN, { entity_id: 'binary_sensor.deckenlicht_kueche', state: 'on', name: 'Deckenlicht Küche' });
-    ev(now - 9 * MIN, { entity_id: 'binary_sensor.schlafzimmer_fenster', state: 'on', name: 'Schlafzimmer Fenster' });
+    for (const id of ['binary_sensor.balkon_tur', 'binary_sensor.schlafzimmer_fenster', 'binary_sensor.kuche_fenster', 'binary_sensor.buro_fenster']) {
+      const name = String(this.attr(id, 'friendly_name'));
+      for (const p of airings(id, at(3, 0, 0))) { ev(p.from, { entity_id: id, state: 'on', name }); ev(p.to, { entity_id: id, state: 'off', name }); }
+    }
     this.log.sort((a, b) => a.when - b.when);
   }
 
@@ -447,8 +455,17 @@ export class DemoHome {
     this.coverStep();
     this.robotStep();
     this.carStep(2);
+    this.climateStep(2);
     if (now - SESSION_START > 0 && Math.floor(now / 60_000) !== Math.floor((now - 2000) / 60_000)) this.weather();
     this.emit();
+  }
+
+  private climateStep(seconds: number) {
+    this.climate.step(seconds, (id) => this.value(id) === 'on');
+    for (const id of this.climate.ids) {
+      const v = this.climate.value(id);
+      if (String(v) !== this.value(id)) this.set(id, v);
+    }
   }
 
   private coverStep() {
@@ -483,7 +500,7 @@ export class DemoHome {
     this.set(CAR.end, end ? iso(Math.round(end / MIN) * MIN) : 'unknown', { friendly_name: 'Xpeng L03 voll um', device_class: 'timestamp' });
     // Fuer den Hauszaehler und die Strom-Ansicht: neue Leistung nur, wenn sie sich merklich aendert
     const last = carLog.at(-1);
-    if (seconds && (!last || Math.abs(last.w - kw * 1000) >= 150)) carLog.push({ t: Date.now(), w: kw * 1000 });
+    if (Math.abs((last?.w ?? 0) - kw * 1000) >= 150) carLog.push({ t: Date.now(), w: kw * 1000 });
     this.set(CAR.wallboxPower, kw, { friendly_name: 'Wallbox Leistung', unit_of_measurement: 'kW', device_class: 'power' });
     this.set(CAR.wallboxStatus, want ? 'Lädt' : this.value(CAR.switch) === 'on' ? 'Fertig' : 'Angesteckt', { friendly_name: 'Wallbox Status' });
     const add = (kw * seconds) / 3600;

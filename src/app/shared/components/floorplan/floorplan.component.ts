@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation, computed, inject, signal, input, output, viewChild } from '@angular/core';
+import { environment } from '../../../../environments/environment';
 import { BALCONY, BALCONY_LIGHTS, BALCONY_SHOWN, BATTERY_LOW, BATTERY_SPOTS, CEILING_LAMPS, COVER, FLOORPLAN, LAMPS, LOCK, MAP_SENSORS, TV, VACUUM, XMAS, adventCandles } from '../../../core/config';
 import { DataService } from '../../../core/data.service';
 import { HassService } from '../../../core/hass.service';
@@ -178,9 +179,19 @@ export class FloorplanComponent {
   /** Deckenlampen ohne HA: ihr Sensor (aus dem Stromverlauf erkannt) sagt, ob sie an sind */
   private readonly ceilingOn = computed(() => CEILING_LAMPS.filter((l) => this.ha.isOn(l.entity)));
 
+  /** Fenster und Balkontuer zum Antippen, nur in der Demo: echte Kontakte melden sich selbst */
+  protected readonly windows = computed(() =>
+    environment.demo
+      ? MAP_SENSORS.filter((s) => s.kind === 'open' && s.entity !== 'binary_sensor.wohnungstur').map((s) => {
+          const open = this.ha.isOn(s.entity);
+          return { entity: s.entity, icon: s.icon ?? 'door', open, label: `${s.label} ${open ? 'schließen' : 'öffnen'}`, ...this.pos(s.x, s.y) };
+        })
+      : [],
+  );
+
   /** Ausgeloeste Melder, dazu die erkannten Deckenlampen als Punkt in ihrem Raum */
   protected readonly activeSensors = computed(() => [
-    ...MAP_SENSORS.filter((s) => this.ha.isOn(s.entity)).map((s) => ({ ...s, ...this.pos(s.x, s.y) })),
+    ...MAP_SENSORS.filter((s) => this.ha.isOn(s.entity) && !this.windows().some((w) => w.entity === s.entity)).map((s) => ({ ...s, ...this.pos(s.x, s.y) })),
     ...this.ceilingOn().map((l) => ({ entity: l.entity, label: `${l.name} an`, kind: 'motion' as const, icon: 'ceiling', ...this.pos(l.x, l.y) })),
   ]);
 

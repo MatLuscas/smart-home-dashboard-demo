@@ -287,8 +287,13 @@ img {
   color: #fff;
   pointer-events: none;
 }
-.sensor.open {
+.sensor.open,
+.lamp.window.open {
   background: rgba(255, 107, 94, 0.95);
+}
+.lamp.window.open {
+  color: #fff;
+  border: 0;
 }
 .lamp,
 .sensor,

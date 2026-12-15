@@ -159,6 +159,20 @@
         >
       }
     }
+    @for (w of windows(); track w.entity) {
+      <button
+        type="button"
+        class="lamp window"
+        [class.open]="w.open"
+        [style.--x]="w.left"
+        [style.--y]="w.top"
+        [attr.aria-label]="w.label"
+        [attr.title]="w.label"
+        (click)="ha.toggle(w.entity)"
+      >
+        <wd-icon [name]="w.icon" [size]="13" />
+      </button>
+    }
     @for (s of activeSensors(); track s.entity) {
       <span
         class="sensor"
