@@ -81,6 +81,7 @@ Vorgehensweise für neue Features: Anforderungen aus dem Alltag aufnehmen, prior
 | Entscheidung | Warum |
 |---|---|
 | HTTPS auch im Heimnetz (eigenes Zertifikat) | Über das System läuft die gesamte Wohnungssteuerung mit teils sensiblen Keys/Daten. Mir ist wichtig, dass dies auch im Heimnetz nicht abgefangen werden kann. |
+| Zugriff von unterwegs nur über VPN (WireGuard) | Home Assistant ist nicht aus dem Internet erreichbar. Der Tunnel geht am Handy automatisch an, aber nur wenn Home Assistant oder der Router aufgerufen wird. Dadurch funktionieren auch standortbezogene Automationen von unterwegs, ganz ohne Abo. |
 | Live-Daten als Angular-Signals | Die Oberfläche reagiert sofort, ohne Neuladen, und jede Seite nimmt sich nur die Zustände, die sie braucht. |
 | Rechenlogik getrennt von der Oberfläche (`*.calc.ts`) | Berechnungen wie die Energieauswertung lassen sich so gezielt testen. Fehler fallen in den Tests auf und nicht erst, wenn das Licht nicht angeht. Außerdem ist es aus Code-Quality-Gründen sinnvoller und ordentlicher, Anzeige- und Rechenlogik zu trennen. |
 | (Hier:) Demo-Modus mit simuliertem Home Assistant | Der echte Service wird per Dependency Injection gegen einen simulierten ausgetauscht. So lässt sich alles ausprobieren, ohne dass private Daten öffentlich werden. |
