@@ -44,6 +44,7 @@ export class DemoHome {
   readonly states: Record<string, HassEntity> = {};
   readonly todos: Record<string, DemoTodo[]> = demoTodos();
   readonly log: LogEvent[] = [];
+  private readonly timer: ReturnType<typeof setInterval>;
   private listeners: (() => void)[] = [];
   private todoListeners: { entity: string; cb: (items: DemoTodo[]) => void }[] = [];
   /** Saugroboter: geplante Route, wie weit er ist, und der Verlauf der letzten Reinigung */
@@ -55,10 +56,20 @@ export class DemoHome {
   constructor() {
     this.build();
     this.history();
-    setInterval(() => this.tick(), 2_000);
+    this.timer = setInterval(() => this.tick(), 2_000);
   }
 
-  onChange(cb: () => void) { this.listeners.push(cb); }
+  /** Haelt die Uhr an und meldet alle ab */
+  dispose() {
+    clearInterval(this.timer);
+    this.listeners = [];
+    this.todoListeners = [];
+  }
+
+  onChange(cb: () => void) {
+    this.listeners.push(cb);
+    return () => { this.listeners = this.listeners.filter((x) => x !== cb); };
+  }
   onTodo(entity: string, cb: (items: DemoTodo[]) => void) {
     const l = { entity, cb };
     this.todoListeners.push(l);

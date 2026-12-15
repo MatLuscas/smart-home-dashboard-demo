@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { HassBackend, HassHost } from '../core/backend/hass-backend';
 import { ENERGY, METERS, POWER_METER } from '../core/config';
 import { powerTariffs, spotPrice, tariffAt } from '../core/power.calc';
@@ -20,13 +20,22 @@ type Msg = Record<string, unknown>;
  * des Dashboards unveraendert.
  */
 @Injectable()
-export class DemoBackend extends HassBackend {
+export class DemoBackend extends HassBackend implements OnDestroy {
   readonly home = new DemoHome();
   /** Systemdaten wie frontend/get_system_data, nur im Speicher dieser Seite */
   private readonly system = new Map<string, unknown>([['wohnung_privat', DEMO_PRIVATE]]);
   private readonly systemSubs = new Map<string, ((m: { value: unknown }) => void)[]>();
 
+  private disconnect = () => undefined as void;
+
+  ngOnDestroy() {
+    this.disconnect();
+    this.home.dispose();
+  }
+
   connect(host: HassHost) {
+    // Erneutes Verbinden ersetzt die alte Anmeldung
+    this.disconnect();
     const connection: HassConnection = {
       connected: true,
       sendMessagePromise: <T>(msg: Msg) => this.answer(msg).then((r) => r as T),
@@ -41,7 +50,7 @@ export class DemoBackend extends HassBackend {
     });
     host.offline = false;
     host.hass = make();
-    this.home.onChange(() => (host.hass = make()));
+    this.disconnect = this.home.onChange(() => (host.hass = make()));
   }
 
   private subscribe(msg: Msg, cb: (m: unknown) => void): () => void {

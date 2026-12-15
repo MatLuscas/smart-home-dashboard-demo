@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { VACUUM } from '../core/config';
 import { readTrace, readZones } from '../core/vacuum-map';
+import { HassHost } from '../core/backend/hass-backend';
+import { DemoBackend } from './demo.backend';
 import { CAR, DemoHome } from './demo-home';
 import { cleaningRoute, mapFile } from './demo-vacuum';
 import { outsideTemp } from './demo-climate';
@@ -92,6 +94,32 @@ describe('DemoHome', () => {
     home.onTodo('todo.einkauf', (items) => seen.push(items.map((i) => i.summary)));
     home.call('todo', 'add_item', { item: 'Butter' }, { entity_id: 'todo.einkauf' });
     expect(seen.at(-1)?.[0]).toBe('Butter');
+  });
+
+  it('haelt nach dispose die Uhr an und meldet Beobachter ab', () => {
+    const timers = vi.getTimerCount();
+    const home = new DemoHome();
+    const kept = vi.fn(); const gone = vi.fn();
+    home.onChange(kept);
+    home.onChange(gone)();
+    vi.advanceTimersByTime(2000);
+    expect(kept).toHaveBeenCalledTimes(1);
+    expect(gone).not.toHaveBeenCalled();
+    home.dispose();
+    vi.advanceTimersByTime(10_000);
+    expect(kept).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(timers);
+  });
+
+  it('verbindet neu, ohne die alte Seite weiter zu versorgen', () => {
+    const backend = new DemoBackend();
+    const a = {} as HassHost; const b = {} as HassHost;
+    backend.connect(a); backend.connect(b);
+    const [first, second] = [a.hass, b.hass];
+    vi.advanceTimersByTime(2000);
+    expect(a.hass).toBe(first);
+    expect(b.hass).not.toBe(second);
+    backend.ngOnDestroy();
   });
 
   it('faehrt die gewaehlten Raeume ab und kehrt zur Station zurueck', () => {
