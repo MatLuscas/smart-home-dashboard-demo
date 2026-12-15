@@ -1,0 +1,14 @@
+<div class="head">
+  <b>Drucker</b><span class="muted small">{{ printerState() }}</span>
+</div>
+<div class="toners" aria-label="Tonerstand">
+  @for (t of toners(); track t.name) {
+    <div class="toner" [class.stale]="t.stale">
+      <span class="muted small">{{ t.name }}</span>
+      <span class="bar"
+        ><span [class]="'ink-' + t.ink" [style.--level.%]="t.level ?? 0"></span
+      ></span>
+      <span class="num small">{{ t.level === null ? '–' : t.level + ' %' }}</span>
+    </div>
+  }
+</div>

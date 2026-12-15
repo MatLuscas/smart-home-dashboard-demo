@@ -1,0 +1,30 @@
+<section class="card" aria-label="Termine">
+  <div class="card-title">
+    <wd-icon name="calendar" />
+    <h2>Termine</h2>
+  </div>
+  <div class="row-list">
+    @for (e of events(); track $index) {
+      <div class="event">
+        <span class="muted small b">{{ e.day }}</span>
+        <span
+          ><b>{{ e.title }}</b
+          ><span class="muted small block">{{ e.time }}</span></span
+        >
+      </div>
+    } @empty {
+      <p class="muted small">Keine Termine</p>
+    }
+  </div>
+  @if (more()) {
+    <button
+      type="button"
+      class="more"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      <span class="grow">{{ expanded() ? 'Weniger' : more() + ' weitere Termine' }}</span
+      ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="expanded()" />
+    </button>
+  }
+</section>

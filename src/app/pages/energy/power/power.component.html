@@ -1,0 +1,780 @@
+<!-- Am Handy heftet die Strom-Kachel klein oben an, solange die Geraete darunter durchlaufen (.pin umfasst beide) -->
+<div class="pin">
+  <span #pinMark class="pin-mark"></span>
+  <section class="card chart-card" [class.compact]="compact()" aria-label="Strom">
+    <div class="card-title">
+      <h2>Strom</h2>
+      @if (range() === 'day') {
+        <div class="seg spans" role="group" aria-label="Ausschnitt">
+          @for (h of spans; track h) {
+            <button type="button" [class.on]="!zoom() && live() === h" (click)="showLast(h)">
+              {{ h }} h
+            </button>
+          }
+        </div>
+      }
+      <div class="seg ranges" role="group" aria-label="Zeitraum">
+        @for (r of ranges; track r.id) {
+          <button type="button" [class.on]="range() === r.id" (click)="setRange(r.id)">
+            {{ r.label }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="body">
+      <div class="summary">
+        <div class="now">
+          @if (now(); as n) {
+            <b class="num" [class]="n.level">{{ n.value }}</b><span class="muted unit">{{
+              n.unit
+            }}</span>
+          } @else {
+            <span class="muted">Stromzähler nicht erreichbar</span>
+          }
+        </div>
+        @if (usage()) {
+          <div class="stats" role="group" aria-label="Verbrauch">
+            @for (s of tiles(); track s.id) {
+              <div
+                class="stat"
+                [class.minor]="s.id === 's1' || s.id === 's2'"
+                [class.lead]="s.id === 'range'"
+              >
+                <span class="muted small">{{ s.label }}</span>
+                <span class="amount"
+                  ><b class="num">{{ s.value }}</b
+                  ><span class="muted small num">{{ s.cost }}</span></span
+                >
+                @for (n of s.notes; track $index) {
+                  <span
+                    class="note small num"
+                    [class.muted]="!n.trend"
+                    [class.less]="n.trend === 'less'"
+                    [class.more]="n.trend === 'more'"
+                    >{{ n.note }}</span
+                  >
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="viz">
+        @if (range() === 'day') {
+          @if (chart(); as c) {
+            <figure [attr.aria-label]="'Leistung, ' + c.summary">
+              <figcaption>
+                @if (split()?.picked; as p) {
+                  <b>{{ p.name }}</b><span class="muted small num"
+                    >{{ p.value }} · {{ p.cost }}{{ p.share ? ' · ' + p.share : '' }}</span
+                  >
+                } @else {
+                  <b>Leistung</b><span class="muted small num">{{ c.summary }}</span>
+                }
+              </figcaption>
+              <div class="plot">
+                <div
+                  class="area"
+                  (pointerdown)="down($event)"
+                  (pointermove)="move($event)"
+                  (pointerup)="up($event)"
+                  (pointercancel)="up($event)"
+                  (pointerleave)="hover.set(null); peek.set(null)"
+                  (wheel)="wheel($event)"
+                  (dblclick)="showLast(24)"
+                >
+                  @for (t of c.ticks; track t.x) {
+                    <span class="tick" [style.--x.%]="t.x"></span>
+                  }
+                  @for (b of c.bands; track b.key) {
+                    <span
+                      [class]="'band ' + b.tone"
+                      [class.on]="b.on"
+                      [style.--x.%]="b.left"
+                      [style.--w.%]="b.width"
+                    >
+                      @if (b.icon) {
+                        <wd-icon [name]="b.icon" [size]="14" />
+                      }
+                    </span>
+                  }
+                  @if (c.maybe; as m) {
+                    <span class="band maybe" [style.--x.%]="m.left" [style.--w.%]="m.width">
+                      @for (i of m.icons; track i) {
+                        <wd-icon [name]="i" [size]="14" />
+                      }
+                    </span>
+                  }
+                  <svg
+                    [attr.viewBox]="'0 0 ' + W + ' ' + H"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <line x1="0" [attr.x2]="W" y1="1" y2="1" class="grid" />
+                    <line x1="0" [attr.x2]="W" [attr.y1]="H - 1" [attr.y2]="H - 1" class="grid" />
+                    <path [attr.d]="c.area" class="range" />
+                    @for (g of c.segs; track g.key) {
+                      <path [attr.d]="g.d" [class]="'dev ' + g.tone" [class.on]="g.on" />
+                    }
+                    <path [attr.d]="c.path" class="line" />
+                  </svg>
+                  @if (c.baseY !== null) {
+                    <span class="base" [style.--y.%]="c.baseY"></span>
+                  }
+                  @if (tip(); as tip) {
+                    <span class="cross" [style.--x.%]="tip.x"></span>
+                    <span class="dot" [style.--x.%]="tip.x" [style.--y.%]="tip.y"></span>
+                    <span class="tip" [class.flip]="tip.x > 60" [style.--x.%]="tip.x"
+                      ><b>{{ tip.value }}</b> {{ tip.time }}
+                      @for (n of tip.icons; track $index) {
+                        <wd-icon [name]="n" [size]="14" class="tip-ico" />
+                      }
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="x muted small" aria-hidden="true">
+                @for (t of c.ticks; track t.x) {
+                  <span class="x-label" [style.--x.%]="t.x">{{ t.label }}</span>
+                }
+              </div>
+            </figure>
+          }
+        } @else if (period(); as pd) {
+          <div class="hour-head small">
+            @if (pd.picked; as b) {
+              <b>{{ b.label }}</b><span class="muted num">{{ b.value }}</span>
+            } @else {
+              <b>{{ pd.title }}</b><span class="muted num">{{ pd.total }}</span>
+            }
+          </div>
+          <div
+            class="hours col-chart"
+            role="group"
+            aria-label="Verbrauch im Zeitraum"
+            (mouseleave)="pick.set(null)"
+          >
+            @for (b of pd.bars; track b.key) {
+              @if (b.week) {
+                <span class="col-sep"></span>
+              }
+              <button
+                type="button"
+                class="hour col-bar"
+                [class.on]="b.now"
+                [class.sel]="pick() === b.i"
+                [disabled]="b.empty"
+                [attr.aria-label]="b.label + (b.value ? ': ' + b.value : '')"
+                (mouseenter)="!b.empty && pick.set(b.i)"
+                (click)="pick.set(b.i)"
+              >
+                <span class="fill" [style.--level.%]="b.level"></span>
+              </button>
+            }
+          </div>
+          <div class="axis-days col-axis muted small" aria-hidden="true">
+            @for (b of pd.bars; track b.key) {
+              @if (b.week) {
+                <span class="col-sep"></span>
+              }
+              <span>{{ b.axis }}</span>
+            }
+          </div>
+          <p class="muted small period-sum num">{{ pd.avg }}</p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="card loads-card" aria-label="Geräte">
+    <div class="card-title">
+      <h2>Geräte</h2>
+      @if (range() === 'day') {
+        <div class="seg order" role="group" aria-label="Sortierung">
+          <button type="button" [class.on]="order() === 'last'" (click)="order.set('last')">
+            Zuletzt
+          </button>
+          <button type="button" [class.on]="order() === 'use'" (click)="order.set('use')">
+            Verbrauch
+          </button>
+        </div>
+      }
+      @if (ha.isAdmin()) {
+        <button
+          type="button"
+          class="btn sm icon mark-open"
+          aria-label="Läufe zuordnen"
+          title="Läufe zuordnen"
+          (click)="openMarks(marks)"
+        >
+          <wd-icon name="tag" [size]="16" />
+        </button>
+      }
+    </div>
+    @if (loadBar(); as lb) {
+      <div
+        class="split load-bar"
+        [class.dim]="lb.dim"
+        role="group"
+        aria-label="Verbrauch nach Geräten"
+      >
+        @for (x of lb.parts; track x.id) {
+          <button
+            type="button"
+            [class]="x.kind"
+            [class.on]="x.on"
+            [style.--w.%]="x.w"
+            [attr.aria-label]="x.name"
+            [title]="x.name"
+            (mouseenter)="peek.set(x.id)"
+            (mouseleave)="peek.set(null)"
+            (click)="toggle(x.id, x.id === 'licht')"
+          >
+            @if (x.icon) {
+              <wd-icon [name]="x.icon" [size]="14" />
+            }
+          </button>
+        }
+      </div>
+    }
+    @if (range() === 'day') {
+      @if (split(); as sp) {
+        <div class="loads" role="group" aria-label="Verbrauch heute aufgeteilt">
+          @for (col of dayCols(); track $index) {
+            <div class="row-list load-col">
+              @if ($index === 0) {
+                @if (pending(); as pd) {
+                  <div class="load pending">
+                    <span class="ico"
+                      ><wd-icon [name]="pd.icons.length === 1 ? pd.icons[0] : 'bolt'" [size]="16"
+                    /></span>
+                    <span class="grow"
+                      >Wird erkannt<span class="muted small num block cut">{{
+                        pd.detail
+                      }}</span></span
+                    >
+                    <span class="val"
+                      ><b class="num">{{ pd.value }}</b
+                      ><span class="muted small num block">{{ pd.now }}</span></span
+                    >
+                    <span class="muted num cost">{{ pd.cost }}</span>
+                  </div>
+                }
+              }
+              @for (r of col; track r.id) {
+                <div class="item">
+                  <button
+                    type="button"
+                    class="load"
+                    [class.live]="!!r.live"
+                    [class.on]="shown() === r.id"
+                    [attr.aria-pressed]="sel() === r.id"
+                    (mouseenter)="peek.set(r.id)"
+                    (mouseleave)="peek.set(null)"
+                    (click)="toggle(r.id, !!r.rooms)"
+                  >
+                    <span [class]="'ico ' + (tones()[r.id] ?? '')"
+                      ><wd-icon [name]="r.icon" [size]="16"
+                    /></span>
+                    <span class="grow"
+                      >{{ r.name }}
+                      @if (r.live) {
+                        <span class="pill blue sm">{{ r.live }}</span>
+                      }
+                      @if (r.detail) {
+                        <span class="muted small num block">{{ r.detail }}</span>
+                      }
+                      @for (x of r.lines; track $index) {
+                        <span class="muted small num block">{{ x }}</span>
+                      }
+                    </span>
+                    <span class="val"
+                      ><b class="num">{{ r.value }}</b>
+                      @if (r.whole) {
+                        <span class="muted small num block">{{ r.whole }}</span>
+                      }
+                    </span>
+                    <span class="muted num cost">{{ r.cost }}</span>
+                  </button>
+                  @if (r.rooms) {
+                    <div
+                      class="rooms"
+                      [class.open]="roomsOpen()"
+                      role="group"
+                      [attr.aria-label]="r.name + ' je Raum'"
+                    >
+                      @for (x of r.rooms; track x.room) {
+                        <div
+                          class="room-row"
+                          (mouseenter)="peek.set(r.id + ':' + x.room)"
+                          (mouseleave)="peek.set(null)"
+                        >
+                          <span class="grow"
+                            >{{ x.room }}
+                            @for (n of x.names; track $index) {
+                              <span class="muted small block">{{ n }}</span>
+                            }
+                          </span>
+                          <span class="num">{{ x.value }}</span>
+                          <span class="muted num cost">{{ x.cost }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else if (period(); as pd) {
+      @if (pd.rows.length) {
+        <div class="loads" role="group" aria-label="Verbrauch im Zeitraum aufgeteilt">
+          @for (col of periodCols(); track $index) {
+            <div class="row-list load-col">
+              @for (r of col; track r.id) {
+                <button
+                  type="button"
+                  class="load"
+                  [class.on]="shown() === r.id"
+                  [attr.aria-pressed]="sel() === r.id"
+                  (mouseenter)="peek.set(r.id)"
+                  (mouseleave)="peek.set(null)"
+                  (click)="toggle(r.id)"
+                >
+                  <span [class]="'ico ' + (tones()[r.id] ?? '')"
+                    ><wd-icon [name]="r.icon" [size]="16"
+                  /></span>
+                  <span class="grow"
+                    >{{ r.name }}
+                    @if (r.detail) {
+                      <span class="muted small num block">{{ r.detail }}</span>
+                    }
+                  </span>
+                  <b class="num">{{ r.value }}</b>
+                  <span class="muted num cost">{{ r.cost }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>
+
+@if (prices(); as pr) {
+  <section class="card price-card" aria-label="Strompreis">
+    <div class="card-title">
+      <h2>Strompreis</h2>
+      @if (pr.hasTomorrow) {
+        <div class="seg" role="group" aria-label="Tag">
+          <button type="button" [class.on]="!pr.tomorrow" (click)="showPriceDay('today')">
+            Heute
+          </button>
+          <button type="button" [class.on]="pr.tomorrow" (click)="showPriceDay('tomorrow')">
+            Morgen
+          </button>
+        </div>
+      }
+    </div>
+    <div class="price-stats">
+      @if (pr.now; as n) {
+        <div class="stat">
+          <div class="now">
+            <b class="num" [class]="n.level">{{ n.value }}</b><span class="muted unit">ct</span>
+          </div>
+          <span class="muted small num">bis {{ n.until }}</span>
+        </div>
+      }
+      <div class="stat">
+        <span class="muted small">Am günstigsten</span><b class="num">{{ pr.low.value }}</b
+        ><span class="muted small num">{{ pr.low.when }}</span>
+      </div>
+      <div class="stat">
+        <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
+        ><span class="muted small num">{{ pr.high.when }}</span>
+      </div>
+    </div>
+    <div class="hour-head small">
+      @if (pr.picked; as b) {
+        <b>{{ b.label }}</b><span class="muted num">{{ b.value }}</span>
+      } @else {
+        <b>{{ pr.title }}</b><span class="muted num">{{ pr.mean }}</span>
+      }
+    </div>
+    <div
+      class="hours price-bars col-chart"
+      role="group"
+      aria-label="Preis je Stunde"
+      (mouseleave)="pricePick.set(null)"
+    >
+      @for (b of pr.bars; track b.key) {
+        <button
+          type="button"
+          class="hour col-bar"
+          [class.on]="b.now"
+          [class.sel]="pricePick() === b.i"
+          [attr.aria-label]="b.label + ': ' + b.value"
+          (mouseenter)="pricePick.set(b.i)"
+          (click)="pricePick.set(b.i)"
+        >
+          <span class="fill" [class]="b.tone" [style.--level.%]="b.level"></span>
+        </button>
+      }
+    </div>
+    <div class="axis-days col-axis muted small" aria-hidden="true">
+      @for (b of pr.bars; track b.key) {
+        <span>{{ b.axis }}</span>
+      }
+    </div>
+  </section>
+}
+
+<section class="card year" aria-label="Strom pro Jahr">
+  <div class="card-title">
+    <h2>Pro Jahr</h2>
+    <button type="button" class="btn sm outline" (click)="openTariff(dlg)">Tarif</button>
+  </div>
+  @if (bill(); as b) {
+    <div class="bill-result">
+      @if (b.hasPrepay) {
+        <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+        <span class="pill sm" [class.green]="b.gain" [class.red]="!b.gain">{{
+          b.gain ? 'Guthaben' : 'Nachzahlung'
+        }}</span>
+      } @else {
+        <b class="num">{{ b.result }}</b>
+      }
+      <span class="muted small">{{ b.basis }}</span>
+    </div>
+    @if (b.hasPrepay) {
+      <div class="split-head">
+        <b>Abschlag</b><b class="num">{{ b.prepaid }}</b>
+      </div>
+      <div class="split" role="img" [attr.aria-label]="'Abschlag ' + b.prepaid">
+        @for (p of b.paidBar; track p.kind) {
+          <span [class]="p.kind" [style.--w.%]="p.w"></span>
+        }
+      </div>
+      <div class="split-head">
+        <b>Kosten</b><b class="num">{{ b.cost }}</b>
+      </div>
+      <div class="split" role="img" [attr.aria-label]="'Kosten ' + b.cost">
+        @for (p of b.costBar; track p.kind) {
+          <span [class]="p.kind" [style.--w.%]="p.w"></span>
+        }
+      </div>
+    }
+    <div class="row-list bill-lines">
+      @for (l of b.lines; track l.name) {
+        <div class="bill-line">
+          <span class="sign num muted">{{ l.sign }}</span>
+          <span class="sw" [class]="l.kind"></span>
+          <span class="grow"
+            ><b>{{ l.name }}</b
+            ><span class="muted small num block">{{ l.detail }}</span></span
+          >
+          <b class="num">{{ l.value }}</b>
+        </div>
+      }
+      @if (b.hasPrepay) {
+        <div class="bill-line total">
+          <span class="sign num muted">=</span>
+          <span class="sw" [class]="b.gain ? 'gain' : 'loss'"></span>
+          <b class="grow">{{ b.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
+          <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+        </div>
+      }
+    </div>
+    <div class="bill-stats">
+      <div class="stat">
+        <span class="muted small">Kosten</span><b class="num">{{ b.cost }}</b>
+      </div>
+      <div class="stat">
+        <span class="muted small">Passender Abschlag</span><b class="num">{{ b.fit }}</b>
+      </div>
+    </div>
+  } @else {
+    <div class="empty">Noch zu wenig Verlauf</div>
+  }
+</section>
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+<dialog #dlg (click)="closeOnBackdrop($event, dlg)">
+  @if (draft(); as d) {
+    <form class="dialog-form" (submit)="$event.preventDefault(); save(dlg)">
+      <div class="dialog-head">
+        <h2 tabindex="-1" autofocus>Stromtarif</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="dlg.close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        @for (t of d; track $index; let i = $index) {
+          <div class="tariff">
+            @if (d.length > 1) {
+              <div class="tariff-head">
+                @if (i === 0) {
+                  <h3 class="grow">Bisher</h3>
+                } @else {
+                  <span class="picker grow"
+                    >ab {{ dayText(t.from) }}
+                    <input
+                      type="date"
+                      [value]="t.from"
+                      aria-label="Gültig ab"
+                      (change)="setFrom(i, val($event))"
+                      (click)="showPicker($event)"
+                  /></span>
+                }
+                <button
+                  type="button"
+                  class="btn sm icon"
+                  aria-label="Tarif entfernen"
+                  title="Tarif entfernen"
+                  (click)="removeTariff(i)"
+                >
+                  <wd-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            }
+            <div class="seg" role="group" aria-label="Preis">
+              <button type="button" [class.on]="!t.dynamic" (click)="setDynamic(i, false)">
+                Festpreis
+              </button>
+              <button type="button" [class.on]="t.dynamic" (click)="setDynamic(i, true)">
+                Börsenpreis
+              </button>
+            </div>
+            <div class="tariff-fields">
+              @if (t.dynamic) {
+                <label
+                  ><span class="muted small">Aufschlag ct/kWh</span>
+                  <input
+                    class="field"
+                    type="text"
+                    inputmode="decimal"
+                    [value]="fmt((t.markup ?? 0) * 100, 2)"
+                    (change)="patch(i, 'markup', val($event))"
+                /></label>
+              } @else {
+                <label
+                  ><span class="muted small">ct/kWh</span>
+                  <input
+                    class="field"
+                    type="text"
+                    inputmode="decimal"
+                    [value]="fmt(t.price * 100, 2)"
+                    [placeholder]="i === 0 ? fmt(price() * 100, 2) : ''"
+                    (change)="patch(i, 'price', val($event))"
+                /></label>
+              }
+              <label
+                ><span class="muted small">Grundpreis €/Jahr</span>
+                <input
+                  class="field"
+                  type="text"
+                  inputmode="decimal"
+                  [value]="fmt(t.base, 2)"
+                  (change)="patch(i, 'base', val($event))"
+              /></label>
+              <label
+                ><span class="muted small">Abschlag €/Monat</span>
+                <input
+                  class="field"
+                  type="text"
+                  inputmode="decimal"
+                  [value]="fmt(t.prepayment, 0)"
+                  (change)="patch(i, 'prepayment', val($event))"
+              /></label>
+            </div>
+          </div>
+        }
+        <button type="button" class="btn sm outline add-tariff" (click)="addTariff()">
+          <wd-icon name="plus" [size]="16" /><span>Neuer Tarif</span>
+        </button>
+      </div>
+      @if (ha.isAdmin()) {
+        <div class="dialog-actions">
+          <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="saving()">
+            <wd-icon name="check" [size]="18" /><span class="wide-only">Speichern</span>
+          </button>
+        </div>
+      }
+    </form>
+  }
+</dialog>
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+<dialog #marks class="marks" (click)="closeOnBackdrop($event, marks)">
+  <form class="dialog-form" (submit)="$event.preventDefault(); saveMark()">
+    <div class="dialog-head">
+      @if (markDraft()) {
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Zurück"
+          title="Zurück"
+          (click)="markDraft.set(null)"
+        >
+          <wd-icon name="back" [size]="18" />
+        </button>
+      }
+      <h2 class="grow" tabindex="-1" autofocus>
+        {{ markDraft() ? 'Lauf zuordnen' : 'Läufe zuordnen' }}
+      </h2>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Schließen"
+        title="Schließen"
+        (click)="marks.close()"
+      >
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body mark-body">
+      @if (markDraft(); as d) {
+        @if (markPlot(); as mp) {
+          <div class="plot mark-plot">
+            <div class="y muted small">
+              <span>{{ mp.max }}</span><span>0</span>
+            </div>
+            <div
+              class="area mark-area"
+              (pointerdown)="pullDown($event)"
+              (pointermove)="pullMove($event)"
+              (pointerup)="pullUp()"
+              (pointercancel)="pullUp()"
+            >
+              <span class="band on" [style.--x.%]="mp.left" [style.--w.%]="mp.width"></span>
+              <svg
+                [attr.viewBox]="'0 0 ' + MW + ' ' + MH"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <line x1="0" [attr.x2]="MW" y1="1" y2="1" class="grid" />
+                <line x1="0" [attr.x2]="MW" [attr.y1]="MH - 1" [attr.y2]="MH - 1" class="grid" />
+                <path [attr.d]="mp.path" class="line" />
+              </svg>
+            </div>
+          </div>
+          <div class="mark-axis muted small num">
+            <button
+              type="button"
+              class="btn sm icon"
+              aria-label="Früher"
+              [disabled]="!mp.back"
+              (click)="pan(-1)"
+            >
+              <wd-icon name="back" [size]="14" />
+            </button>
+            <span class="grow">{{ mp.start }}</span><span>{{ mp.end }}</span>
+            <button
+              type="button"
+              class="btn sm icon"
+              aria-label="Später"
+              [disabled]="!mp.ahead"
+              (click)="pan(1)"
+            >
+              <wd-icon name="chevron" [size]="14" />
+            </button>
+          </div>
+          <p class="small muted num mark-sum">{{ mp.sum }} · {{ mp.blocks }}</p>
+        }
+        <div class="mark-times">
+          @for (w of ['from', 'to']; track w) {
+            <label class="mark-time"
+              ><span class="muted small">{{ w === 'from' ? 'Von' : 'Bis' }}</span>
+              <span class="mark-step">
+                <button
+                  type="button"
+                  class="btn sm icon"
+                  [attr.aria-label]="(w === 'from' ? 'Anfang' : 'Ende') + ' eine Minute früher'"
+                  (click)="nudge($any(w), -1)"
+                >
+                  <wd-icon name="minus" [size]="16" />
+                </button>
+                <input
+                  class="field num"
+                  type="time"
+                  [value]="hm(w === 'from' ? d.from : d.to)"
+                  (change)="draftTime($any(w), val($event))"
+                />
+                <button
+                  type="button"
+                  class="btn sm icon"
+                  [attr.aria-label]="(w === 'from' ? 'Anfang' : 'Ende') + ' eine Minute später'"
+                  (click)="nudge($any(w), 1)"
+                >
+                  <wd-icon name="plus" [size]="16" />
+                </button>
+              </span>
+            </label>
+          }
+        </div>
+        <label class="mark-load"
+          ><span class="muted small">Gerät</span>
+          <select class="field" (change)="pickLoad(val($event))">
+            @if (!d.load) {
+              <option value="" selected disabled>Gerät wählen</option>
+            }
+            @for (l of markLoads(); track l.id) {
+              <option [value]="l.id" [selected]="d.load === l.id">{{ l.name }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        <div class="row-list">
+          @for (r of markRuns(); track r.key) {
+            <button type="button" class="load" (click)="editRun(r)">
+              <span class="ico"><wd-icon [name]="r.icon" [size]="16" /></span>
+              <span class="grow"
+                >{{ r.name }}<span class="muted small num block">{{ r.when }}</span></span
+              >
+              @if (r.at !== null) {
+                <span class="pill sm">Markiert</span>
+              }
+              <span class="muted small num">{{ r.kwh }}</span>
+            </button>
+          }
+          <button type="button" class="load" (click)="newRun()">
+            <span class="ico"><wd-icon name="plus" [size]="16" /></span>
+            <span class="grow">Bereich wählen</span>
+          </button>
+        </div>
+      }
+    </div>
+    @if (markDraft(); as d) {
+      <div class="dialog-actions">
+        @if (d.at !== null) {
+          <button
+            type="button"
+            class="btn start"
+            aria-label="Markierung löschen"
+            [disabled]="marking()"
+            (click)="removeMark()"
+          >
+            <wd-icon name="trash" [size]="18" /><span class="wide-only">Markierung löschen</span>
+          </button>
+        }
+        <button
+          type="submit"
+          class="btn tint"
+          aria-label="Zuordnen"
+          [disabled]="!d.load || marking()"
+        >
+          <wd-icon name="check" [size]="18" /><span class="wide-only">Zuordnen</span>
+        </button>
+      </div>
+    }
+  </form>
+</dialog>

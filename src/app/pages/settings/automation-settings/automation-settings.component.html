@@ -1,0 +1,104 @@
+<div class="columns">
+  @for (column of columns(); track $index) {
+    <div class="column">
+      @for (g of column; track g.title) {
+        @if (g.modes) {
+          <div class="modes">
+            @for (a of g.items; track a.entity) {
+              <button type="button" class="btn mode" [class.on]="a.on" [attr.aria-pressed]="a.on" (click)="ha.toggle(a.entity)">
+                <wd-icon [name]="a.icon" />
+                <span class="stat"
+                  ><span class="mode-name">{{ a.name }}</span
+                  ><span class="small">{{ a.on ? 'An' : 'Aus' }}</span></span
+                >
+              </button>
+            }
+          </div>
+        } @else {
+          <section class="card" [attr.aria-label]="g.title">
+            <div class="card-title">
+              <wd-icon [name]="g.icon" />
+              <h2>{{ g.title }}</h2>
+              <span class="muted small num">{{ g.active }} von {{ g.total }}</span>
+            </div>
+            @if (g.title === liveCard && live().length) {
+              <h3 class="kind small">Gerade auf deinem iPhone</h3>
+              <div class="row-list">
+                @for (l of live(); track l.tag) {
+                  <div class="row on">
+                    <span class="tone-icon blue"><wd-icon [name]="l.icon" [size]="16" /></span>
+                    <span class="name">{{ l.name }}</span>
+                    <button type="button" class="btn sm" (click)="removeLive(l.tag)">Entfernen</button>
+                  </div>
+                }
+              </div>
+            }
+            @for (s of g.sections; track $index) {
+              @if (s.kind; as k) {
+                <h3 class="kind small">{{ k.label }}</h3>
+              }
+              <div class="row-list">
+                @for (a of s.items; track a.entity) {
+                  <div>
+                    <div class="row" [class.on]="a.on">
+                      <span class="tone-icon" [class]="a.on ? s.tone : ''"><wd-icon [name]="s.icon" [size]="16" /></span>
+                      <div class="name">
+                        <button
+                          type="button"
+                          class="what"
+                          [attr.aria-expanded]="open() === a.entity"
+                          (click)="toggleInfo(a.entity)"
+                        >
+                          {{ a.name }}
+                        </button>
+                        @if (a.who.length) {
+                          <span class="muted small">{{ a.to }}</span>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="switch"
+                        [class.on]="a.on"
+                        [attr.aria-pressed]="a.on"
+                        [attr.aria-label]="a.name"
+                        (click)="toggle(a)"
+                      ></button>
+                    </div>
+                    @if (open() === a.entity) {
+                      <p class="info small muted">{{ a.info }}</p>
+                      @if (a.white && whiteOf(a.white.entity); as w) {
+                        <div class="white">
+                          <input
+                            class="temp"
+                            type="range"
+                            [min]="w.min"
+                            [max]="w.max"
+                            [step]="w.step"
+                            [value]="w.value"
+                            [attr.aria-label]="a.white.label"
+                            [attr.aria-valuetext]="w.word"
+                            (change)="setWhite(a.white.entity, $any($event.target).value)"
+                          />
+                          <div class="ends muted small"><span>Warm</span><b>{{ a.white.label }}: {{ w.word }}</b><span>Neutral</span></div>
+                        </div>
+                      }
+                      @if (a.who.length) {
+                        <div class="who" role="group" [attr.aria-label]="a.name + ': bekommt'">
+                          @for (p of a.who; track p.name) {
+                            <button type="button" class="pill" [class.blue]="p.on" [attr.aria-pressed]="p.on" (click)="setRecipient(p)">
+                              {{ p.name }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,58 @@
+@use 'shared';
+
+.dialog-body {
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.power {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.grow {
+  flex: 1;
+}
+input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--lamp, var(--wd-amber));
+}
+// Mitte weiss, aussen volle Farbe; die Reihenfolge ist die des Farbkreises, oben Rot
+.wheel {
+  position: relative;
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  align-self: center;
+  flex: none;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: crosshair;
+  background:
+    radial-gradient(circle closest-side, #fff, transparent),
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+.mark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.state {
+  text-align: center;
+}
+.num {
+  flex: none;
+}
+.usage {
+  margin: 0 0 12px;
+}

@@ -1,0 +1,106 @@
+<div class="grid">
+  <div class="left">
+    <section class="card map" aria-label="Karte">
+      <div class="maphead">
+        <button
+          type="button"
+          class="btn sm"
+          [class.on]="vacuum.showPath()"
+          [attr.aria-pressed]="vacuum.showPath()"
+          (click)="vacuum.showPath.set(!vacuum.showPath())"
+        >
+          Fahrtverlauf
+        </button>
+      </div>
+      <div class="plan-wrap">
+        <wd-floorplan class="wide fit" [landscape]="true" [vacuumMode]="true" />
+        <wd-floorplan class="narrow" [landscape]="false" [vacuumMode]="true" />
+      </div>
+    </section>
+    <section class="card stats" aria-label="Letzter Lauf">
+      @for (f of lastRun(); track f.label) {
+        <div class="stat">
+          <span class="muted small">{{ f.label }}</span
+          ><b [class.num]="f.num">{{ f.value }}</b>
+        </div>
+      }
+    </section>
+  </div>
+
+  <div class="side">
+    <wd-vacuum-card />
+
+    <section class="card station" aria-label="Station">
+      <div class="card-title">
+        <wd-icon name="home" />
+        <h2>Station</h2>
+        <button type="button" class="btn sm" (click)="ping()">
+          <wd-icon name="wifi" [size]="16" />Robi suchen
+        </button>
+      </div>
+      <div class="tiles">
+        <button
+          type="button"
+          class="btn"
+          (click)="press(station.collectDust, true, 'Absaugen gestartet')"
+        >
+          Behälter leeren
+        </button>
+        <button
+          type="button"
+          class="btn"
+          (click)="press(station.washMop, true, 'Mopp wird gewaschen')"
+        >
+          Mopp waschen
+        </button>
+        @if (drying()) {
+          <button type="button" class="btn" (click)="dry(false)">Trocknen stoppen</button>
+        } @else {
+          <button type="button" class="btn" (click)="dry(true)">Trocknen starten</button>
+        }
+      </div>
+      @if (feedback()) {
+        <p class="small fb">{{ feedback() }}</p>
+      }
+    </section>
+
+    <section class="card settings" aria-label="Einstellungen">
+      <div class="card-title">
+        <wd-icon name="system" />
+        <h2>Einstellungen</h2>
+      </div>
+      @for (s of settings(); track s.label) {
+        <div class="set">
+          <span class="small muted">{{ s.label }}</span>
+          <div class="seg" role="radiogroup" [attr.aria-label]="s.label">
+            @for (o of s.options; track o[0]) {
+              <button
+                type="button"
+                role="radio"
+                [class.on]="s.value === o[0]"
+                [attr.aria-checked]="s.value === o[0]"
+                (click)="choose(s.read, s.write, o[0])"
+              >
+                {{ o[1] }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @for (w of switches(); track w.entity) {
+        <div class="row">
+          <span class="grow small">{{ w.label }}</span>
+          <button
+            type="button"
+            class="switch"
+            [class.on]="w.on"
+            [attr.aria-pressed]="w.on"
+            [attr.aria-label]="w.label"
+            (click)="flip(w.entity, w.on)"
+          ></button>
+        </div>
+      }
+    </section>
+    <wd-vacuum-plans />
+  </div>
+</div>

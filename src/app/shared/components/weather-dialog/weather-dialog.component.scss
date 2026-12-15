@@ -1,0 +1,273 @@
+@use 'shared';
+
+dialog {
+  width: min(640px, calc(100vw - 24px));
+}
+.dialog-body {
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.col > * {
+  flex: none;
+}
+// iPad und breiter: links jetzt und die naechsten Stunden, rechts die Tage und Werte, je die Haelfte
+@media (min-width: 900px) {
+  dialog {
+    width: min(1100px, calc(100vw - 48px));
+  }
+  .dialog-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 24px;
+    overflow: hidden;
+  }
+  .col {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+}
+h3 {
+  margin: 8px 0 0;
+  font-weight: 500;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.temp {
+  font-size: 44px;
+  line-height: 1;
+}
+.warning {
+  padding: 4px 0 4px 12px;
+  border-left: 4px solid;
+}
+.warning p {
+  margin-top: 4px;
+}
+.readout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 28px;
+}
+.readout .rain {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.chart {
+  position: relative;
+  margin-bottom: 22px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: var(--wd-line-strong);
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--wd-blue);
+  border: 2px solid var(--wd-surface);
+  pointer-events: none;
+}
+.curve {
+  width: 100%;
+  height: 140px;
+  display: block;
+}
+.fill-top {
+  stop-color: var(--wd-blue);
+  stop-opacity: 0.4;
+}
+.fill-bottom {
+  stop-color: var(--wd-blue);
+  stop-opacity: 0;
+}
+.rainbar {
+  fill: var(--wd-blue);
+  opacity: 0.35;
+}
+.tick {
+  position: absolute;
+  left: var(--x);
+  bottom: -18px;
+  transform: translateX(-50%);
+}
+.peak {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, 6px);
+  font-weight: 500;
+  pointer-events: none;
+}
+.peak.up {
+  transform: translate(-50%, calc(-100% - 6px));
+}
+.curve .line {
+  fill: none;
+  stroke: var(--wd-blue);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.curve .area {
+  fill: url(#wd-fill);
+}
+.hours {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+}
+.hour {
+  flex: none;
+  width: 54px;
+  padding: 4px 0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rain {
+  min-height: 14px;
+  font-size: 11px;
+  color: var(--wd-blue-fg);
+  white-space: nowrap;
+}
+.day {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--wd-text);
+  font: inherit;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 44px 22px 56px 30px 1fr 30px;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 44px;
+}
+.dname {
+  width: 44px;
+}
+.day .rain {
+  min-width: 0;
+  text-align: right;
+}
+.lo,
+.hi {
+  width: auto;
+  text-align: right;
+}
+.range-bar {
+  flex: 1;
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--wd-surface-3);
+}
+.range-bar .span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--from);
+  right: calc(100% - var(--to));
+  min-width: 6px;
+  border-radius: 3px;
+  background: var(--wd-blue);
+}
+
+.day-hours {
+  padding: 4px 0 8px;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--wd-surface-2);
+}
+.work-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.work-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.work-now .num {
+  font-size: 20px;
+}
+
+.sun-step {
+  width: 54px;
+  text-align: center;
+}
+
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.fact wd-icon {
+  color: var(--wd-muted);
+}
+
+.hour.active {
+  background: var(--wd-surface-2);
+}
+
+.read {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: var(--wd-line);
+  pointer-events: none;
+}

@@ -1,0 +1,55 @@
+@use 'shared';
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Tag und Auswahl in einer Zeile, wird es eng, rutscht die Auswahl darunter */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.days {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+.seg {
+  flex: 1 1 360px;
+  max-width: 520px;
+}
+/* Breit fuellt der Verlauf die Seite, die Liste scrollt in der Karte */
+@media (min-width: 701px) {
+  :host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+  .card {
+    height: 100%;
+    min-height: 0;
+  }
+  wd-history-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.days {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.day {
+  flex: 1;
+  text-align: center;
+}
+.back wd-icon {
+  transform: rotate(180deg);
+}
+.only {
+  align-self: flex-start;
+}

@@ -1,0 +1,166 @@
+@use 'shared';
+
+// Am Handy passt alles ohne Scrollen: Ein und Aus stehen im Kopf, der Kreis wird mit der Hoehe kleiner
+.dialog-body {
+  padding: 4px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.dialog-head {
+  justify-content: flex-start;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+}
+// Ist der Fernseher aus, kommen Tasten nicht an: nur der Schalter oben weckt ihn
+.controls {
+  display: contents;
+}
+.controls.idle .pad,
+.controls.idle .keys,
+.controls.idle .deck,
+.controls.idle .apps {
+  opacity: 0.4;
+  pointer-events: none;
+}
+// Wie bei einer Fernbedienung zum Anfassen: ein grosser Kreis, gewischt oder an den Rand getippt
+.pad {
+  position: relative;
+  width: clamp(150px, 30dvh, 230px);
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wd-surface-2);
+  touch-action: none;
+  cursor: pointer;
+}
+.pad:active {
+  background: var(--wd-surface-3);
+}
+.arrow {
+  position: absolute;
+  color: var(--wd-muted);
+}
+.arrow.up {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-90deg);
+}
+.arrow.right {
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.arrow.down {
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%) rotate(90deg);
+}
+.arrow.left {
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+}
+.ok {
+  position: absolute;
+  inset: 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--wd-surface-3);
+  font-weight: 600;
+}
+.keys {
+  display: flex;
+  gap: 28px;
+}
+// Wie auf einer Fernbedienung: zwei Wippen aussen, dazwischen Ton aus und Wiedergabe
+.deck {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.rocker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 56px;
+  border-radius: 28px;
+  background: var(--wd-surface-2);
+}
+.rocker button {
+  width: 56px;
+  height: 46px;
+  border: 0;
+  border-radius: 28px;
+  background: none;
+  color: var(--wd-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.rocker button:active {
+  background: var(--wd-surface-3);
+}
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ch.up {
+  transform: rotate(-90deg);
+}
+.ch.down {
+  transform: rotate(90deg);
+}
+.apps {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+// Wie der Kreis: Flaeche aus den gemeinsamen Farben, nur das Logo in seiner eigenen Farbe
+.app {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--wd-surface-2);
+  color: var(--wd-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.app:active {
+  background: var(--wd-surface-3);
+}
+.logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.nf-side {
+  fill: #b1060f;
+}
+.nf-bar {
+  fill: #e50914;
+}
+.yt-box {
+  fill: #ff0000;
+}
+.yt-play {
+  fill: #fff;
+}

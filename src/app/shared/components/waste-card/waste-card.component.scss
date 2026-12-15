@@ -1,0 +1,72 @@
+@use 'shared';
+
+.waste {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+}
+.bin {
+  padding: 8px;
+  border-radius: 12px;
+  gap: 2px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.short {
+  display: none;
+}
+/* Folgende Termine nebeneinander, am Handy untereinander */
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+/* Handy: eine Zeile mit vier Kacheln, kurze Angabe, die folgenden Termine nur aufgeklappt */
+@media (max-width: 767px) {
+  .waste {
+    gap: 6px;
+    padding: 8px;
+  }
+  .bin {
+    padding: 8px;
+    min-width: 0;
+  }
+  .bname,
+  .when {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+  .dates {
+    flex-direction: column;
+  }
+  .bin:not(.open) .dates {
+    display: none;
+  }
+}
+.bname {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--wd-text);
+}
+/* iPad hochkant: die Spalte ist zu schmal fuer vier Kacheln */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .waste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.bname .dot {
+  background: var(--waste);
+}

@@ -1,0 +1,86 @@
+<div class="grid">
+  <section class="card map" aria-label="Grundriss" data-jump="map">
+    <div class="plan-wrap">
+      <wd-floorplan class="wide fit" [landscape]="true" />
+      <wd-floorplan class="narrow" [landscape]="false" />
+    </div>
+  </section>
+
+  <div class="side">
+    <div class="scenes">
+      @if (tv().on) {
+        <div class="scene tv">
+          <button type="button" class="tv-open" aria-label="Fernbedienung öffnen" (click)="openRemote()">
+            <span class="ico"><wd-icon name="tv" /></span
+            ><span class="tv-name"
+              ><span>Fernseher</span><span class="muted small">{{ tv().app || 'An' }}</span></span
+            >
+          </button>
+          <div class="seg" role="group" aria-label="Licht beim Fernsehen">
+            <button type="button" [class.on]="tv().light === 'off'" (click)="tvLightOff()">Aus</button>
+            <button type="button" [class.on]="tv().light === 'dark'" (click)="scene(tvDark)">Dunkel</button>
+            <button type="button" [class.on]="tv().light === 'bright'" (click)="scene(tvBright)">Hell</button>
+          </div>
+        </div>
+      } @else {
+        <wd-now-strip part="lead" class="lead" />
+      }
+      <button
+        type="button"
+        class="scene kill"
+        (click)="data.allOff()"
+        [disabled]="data.lightsOn() === 0"
+      >
+        <span class="ico"><wd-icon name="power" [stroke]="2.4" /></span>Alles aus
+      </button>
+    </div>
+
+    <wd-now-strip class="strip" [part]="tv().on ? 'all' : 'rest'" />
+
+    <section
+      class="card weather"
+      data-jump="weather"
+      aria-label="Wetter"
+      role="button"
+      tabindex="0"
+      aria-haspopup="dialog"
+      (click)="openWeather()"
+      (keydown.enter)="openWeather()"
+    >
+      <div class="now">
+        <wd-icon [name]="weatherIconNow()" [size]="40" [stroke]="1.6" class="wicon" />
+        <div>
+          <div class="num temp">{{ temperature() }}°</div>
+          <div class="muted small">{{ weatherText() }} · Luftfeuchte {{ humidity() }} %</div>
+          <div class="muted small sun">
+            <wd-icon name="sun" [size]="13" />↑ {{ sunrise() }} · ↓ {{ sunset() }}
+          </div>
+        </div>
+      </div>
+      <div class="days">
+        @for (d of days(); track d.datetime) {
+          <div class="day">
+            <span class="muted small">{{ d.day }}</span
+            ><wd-icon [name]="d.icon" [size]="18" class="wicon" /> <b>{{ d.hi }}°</b
+            ><span class="muted small">{{ d.lo }}°</span>
+          </div>
+        }
+      </div>
+      @for (w of warnings(); track w.name + w.when) {
+        <div class="warning" [class]="'level-' + w.level">
+          <b class="small">{{ w.name }}</b> <span class="muted small">{{ w.when }}</span>
+        </div>
+      }
+    </section>
+
+    <wd-music-card class="music" />
+
+    <wd-waste-card class="waste" />
+
+    <wd-events-card class="events" />
+  </div>
+
+  <wd-room-cards class="rooms" />
+</div>
+
+<wd-weather-dialog />

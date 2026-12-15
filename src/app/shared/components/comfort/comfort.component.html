@@ -1,0 +1,11 @@
+<svg viewBox="-50 -50 100 100" role="img" [attr.aria-label]="state().text">
+  <circle r="48" class="outer" />
+  <circle r="16" class="inner" [class.good]="state().good" />
+  <circle
+    [attr.cx]="state().dx"
+    [attr.cy]="state().dy"
+    r="11"
+    class="dot"
+    [class.good]="state().good"
+  />
+</svg>

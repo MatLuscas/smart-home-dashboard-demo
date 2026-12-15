@@ -1,0 +1,54 @@
+@use 'shared';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.card-title wd-icon {
+  color: var(--wd-muted);
+}
+.row-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.grow {
+  flex: 1;
+}
+.event {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.block {
+  display: block;
+}
+.b {
+  font-weight: 500;
+}
+/* Am Handy scrollt die Seite: die Karte nimmt sich die Hoehe ihrer Termine */
+@media (max-width: 767px) {
+  :host,
+  .card,
+  .row-list {
+    flex: none;
+    overflow: visible;
+  }
+}
+/* Aufgeklappt waechst die Karte auf alle Termine, die Spalte drumherum scrollt */
+:host(.open),
+:host(.open) .card,
+:host(.open) .row-list {
+  flex: none;
+  overflow: visible;
+}

@@ -1,0 +1,233 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+<dialog #dlg (click)="closeOnBackdrop($event)">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      <h2>Wetter</h2>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Schließen"
+        title="Schließen"
+        (click)="dlg.close()"
+      >
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="col">
+        @if (now(); as n) {
+          <div class="now">
+            <wd-icon [name]="n.icon" [size]="48" [stroke]="1.6" [class]="'sky-' + n.icon" />
+            <div>
+              <div class="num temp" [class]="n.cls">{{ n.temp }}°</div>
+              <div class="muted small">{{ n.text }}{{ n.feels ? ' · ' + n.feels : '' }}</div>
+              <div class="muted small num">{{ n.range }}</div>
+            </div>
+          </div>
+          <div class="facts">
+            @for (t of details(); track t.name) {
+              <span class="fact" [attr.title]="t.name"
+                ><wd-icon [name]="t.icon" [size]="15" /><span class="num">{{ t.value }}</span>
+                @if (t.sub) {
+                  <span class="muted small">{{ t.sub }}</span>
+                }
+              </span>
+            }
+          </div>
+        }
+
+        @for (w of warnings(); track w.name + w.when) {
+          <div class="warning" [class]="'level-' + w.level">
+            <b class="small">{{ w.name }}</b> <span class="muted small">{{ w.when }}</span>
+            @if (w.text) {
+              <p class="muted small">{{ w.text }}</p>
+            }
+          </div>
+        }
+
+        <h3 class="muted small">Nächste 24 Stunden</h3>
+        <div class="readout">
+          @if (readout(); as r) {
+            <wd-icon [name]="r.icon" [size]="22" [class]="'sky-' + r.icon" />
+            <b>{{ r.label }}</b>
+            <b class="num" [class]="r.cls">{{ r.temp }}°</b>
+            @if (r.rain) {
+              <span class="rain small"><wd-icon name="drop" [size]="13" />{{ r.rain }}</span>
+            }
+            @if (r.wind) {
+              <span class="muted small num read"
+                ><wd-icon name="wind" [size]="13" />{{ r.wind }} km/h</span
+              >
+            }
+            @if (r.humidity) {
+              <span class="muted small num read"
+                ><wd-icon name="humidity" [size]="13" />{{ r.humidity }} %</span
+              >
+            }
+          }
+        </div>
+        @if (curve(); as c) {
+          <div
+            class="chart"
+            role="img"
+            aria-label="Temperaturverlauf, wischen zeigt die Werte"
+            (pointerdown)="scrubTo($event)"
+            (pointermove)="scrubTo($event)"
+            (pointerup)="scrubEnd()"
+            (pointercancel)="scrubEnd()"
+            (pointerleave)="scrubEnd()"
+          >
+            <svg
+              class="curve"
+              [attr.viewBox]="'0 0 ' + W + ' ' + H"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="wd-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" class="fill-top" />
+                  <stop offset="1" class="fill-bottom" />
+                </linearGradient>
+              </defs>
+              @for (b of c.bars; track b.x) {
+                <rect
+                  class="rainbar"
+                  [attr.x]="b.x"
+                  [attr.y]="b.y"
+                  [attr.width]="b.w"
+                  [attr.height]="b.h"
+                />
+              }
+              <path class="area" [attr.d]="c.area" />
+              <path class="line" [attr.d]="c.d" />
+            </svg>
+            @for (t of c.ticks; track t.x) {
+              <span class="gridline" [style.--x.%]="t.x"></span>
+              <span class="tick muted small num" [style.--x.%]="t.x">{{ t.label }}</span>
+            }
+            @for (p of c.peaks; track p.text + p.x) {
+              <span
+                class="peak num small"
+                [class.up]="p.up"
+                [style.--x.%]="p.x"
+                [style.--y.%]="p.y"
+                >{{ p.text }}</span
+              >
+            }
+            @if (c.at; as a) {
+              <span class="cursor" [style.--x.%]="a.x"></span>
+              <span class="dot" [style.--x.%]="a.x" [style.--y.%]="a.y"></span>
+            }
+          </div>
+        }
+        <div class="hours" aria-label="Stundenvorhersage">
+          @for (s of hours(); track s.sun ? s.key : s.hour.datetime) {
+            @if (s.sun) {
+              <div class="hour sun-step">
+                <span class="muted small">{{ s.time }}</span>
+                <wd-icon [name]="s.icon" [size]="22" class="sky-sun" [attr.aria-label]="s.label" />
+              </div>
+            } @else {
+              <div class="hour" [class.active]="s.hour.datetime === activeHour()">
+                <span class="muted small">{{ s.hour.time }}</span>
+                <wd-icon [name]="s.hour.icon" [size]="20" [class]="'sky-' + s.hour.icon" />
+                <b class="num" [class]="s.hour.cls">{{ s.hour.temp }}°</b>
+                <span class="rain small">{{ s.hour.rain }}</span>
+              </div>
+            }
+          } @empty {
+            <span class="muted small">Vorhersage lädt …</span>
+          }
+        </div>
+      </div>
+
+      <div class="col">
+        <h3 class="muted small">7 Tage</h3>
+        <div class="row-list days">
+          @for (d of days(); track d.datetime) {
+            <div class="day-block">
+              <button
+                type="button"
+                class="day"
+                [attr.aria-expanded]="openDay() === d.key"
+                [attr.aria-label]="d.day + ' stündlich'"
+                (click)="toggleDay(d.key)"
+              >
+                <span class="dname">{{ d.day }}</span>
+                <wd-icon [name]="d.icon" [size]="20" [class]="'sky-' + d.icon" />
+                <span class="rain small">{{ d.rain }}</span>
+                <span class="muted num lo">{{ d.lo }}°</span>
+                <span class="range-bar"
+                  ><span class="span" [style.--from.%]="d.from" [style.--to.%]="d.to"></span
+                ></span>
+                <b class="num hi">{{ d.hi }}°</b>
+              </button>
+              @if (openDay() === d.key && d.steps.length) {
+                <div class="hours day-hours">
+                  @for (s of d.steps; track s.sun ? s.key : s.hour.datetime) {
+                    @if (s.sun) {
+                      <div class="hour sun-step">
+                        <span class="muted small">{{ s.time }}</span>
+                        <wd-icon
+                          [name]="s.icon"
+                          [size]="22"
+                          class="sky-sun"
+                          [attr.aria-label]="s.label"
+                        />
+                      </div>
+                    } @else {
+                      <div class="hour">
+                        <span class="muted small">{{ s.hour.time }}</span>
+                        <wd-icon [name]="s.hour.icon" [size]="20" [class]="'sky-' + s.hour.icon" />
+                        <b class="num" [class]="s.hour.cls">{{ s.hour.temp }}°</b>
+                        <span class="rain small">{{ s.hour.rain }}</span>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (work().length) {
+          <h3 class="muted small">Arbeit</h3>
+          @if (work().length > 1) {
+            <div class="seg" role="group" aria-label="Arbeitsort">
+              @for (w of work(); track w.name) {
+                <button type="button" [class.on]="w.name === workName()" (click)="pickWork(w.name)">
+                  {{ w.name }} · {{ w.place }}
+                </button>
+              }
+            </div>
+          }
+          @if (workShown(); as w) {
+            <div class="work">
+              @if (w.weather; as p) {
+                <div class="work-now">
+                  <wd-icon [name]="p.icon" [size]="28" [stroke]="1.6" [class]="'sky-' + p.icon" />
+                  <b class="num">{{ p.temp }}°</b>
+                  <span class="muted small"
+                    >{{ w.place }} · {{ p.text }} · H {{ p.hi }}° · T {{ p.lo }}°</span
+                  >
+                </div>
+                <div class="hours">
+                  @for (h of p.hours; track h.time) {
+                    <div class="hour">
+                      <span class="muted small">{{ h.time }}</span>
+                      <wd-icon [name]="h.icon" [size]="20" [class]="'sky-' + h.icon" />
+                      <b class="num">{{ h.temp }}°</b>
+                      <span class="rain small">{{ h.rain }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <span class="muted small">Lädt …</span>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</dialog>

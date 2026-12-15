@@ -1,0 +1,166 @@
+<section class="card" aria-label="Aufgaben">
+  <div class="card-title">
+    <wd-icon name="list" />
+    <h2>Aufgaben</h2>
+    <button type="button" class="btn sm icon" aria-label="Neue Aufgabe" (click)="open('new')">
+      <wd-icon name="plus" [size]="18" />
+    </button>
+  </div>
+  <div class="row-list">
+    @for (t of tasks(); track t.uid) {
+      <div class="task">
+        <button type="button" class="what" (click)="open(t.uid)">
+          <b>{{ t.name }}</b>
+          <span class="muted small">{{ t.lastText }}</span>
+        </button>
+        <span class="pill sm due" [class.red]="t.days < 0" [class.amber]="t.days === 0">{{
+          t.dueText
+        }}</span>
+        <button type="button" class="btn sm" (click)="done(t.uid)">Erledigt</button>
+      </div>
+    } @empty {
+      <p class="muted small">{{ empty() ? 'Noch keine Aufgaben' : 'Gerade nichts fällig' }}</p>
+    }
+  </div>
+  @if (later()) {
+    <button
+      type="button"
+      class="more"
+      [attr.aria-expanded]="showLater()"
+      (click)="showLater.set(!showLater())"
+    >
+      <span class="grow">{{ showLater() ? 'Weniger' : later() + ' weitere Aufgaben' }}</span
+      ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showLater()" />
+    </button>
+  }
+</section>
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)" (close)="editing.set(null)">
+  @if (editing() === 'new') {
+    <form class="dialog-form" (submit)="$event.preventDefault(); create(name, rhythm, days)">
+      <div class="dialog-head">
+        <h2>Neue Aufgabe</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        <input
+          #name
+          class="field"
+          type="text"
+          placeholder="Was ist zu tun"
+          aria-label="Aufgabe"
+          enterkeyhint="done"
+          autocomplete="off"
+        />
+        <div class="rhythm">
+          <select #rhythm aria-label="Wie oft" (change)="custom.set(rhythm.value === 'custom')">
+            @for (r of rhythms; track r.every) {
+              <option [value]="r.every" [selected]="r.every === 14">{{ r.label }}</option>
+            }
+            <option value="custom">Eigener Abstand</option>
+          </select>
+          <input
+            #days
+            class="field days"
+            [class.hidden]="!custom()"
+            type="number"
+            min="1"
+            inputmode="numeric"
+            placeholder="Tage"
+            aria-label="Alle wie viele Tage"
+          />
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="btn tint" aria-label="Anlegen">
+          <wd-icon name="plus" [size]="18" /><span class="wide-only">Anlegen</span>
+        </button>
+      </div>
+    </form>
+  } @else if (task(); as t) {
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2>{{ t.name }}</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        <div class="rhythm">
+          <select #edit aria-label="Wie oft" (change)="setRhythm(edit, own)">
+            @for (r of rhythms; track r.every) {
+              <option [value]="r.every" [selected]="!custom() && t.every === r.every">
+                {{ r.label }}
+              </option>
+            }
+            <option value="custom" [selected]="custom()">Eigener Abstand</option>
+          </select>
+          <input
+            #own
+            class="field days"
+            [class.hidden]="!custom()"
+            type="number"
+            min="1"
+            inputmode="numeric"
+            [value]="custom() ? t.every : ''"
+            placeholder="Tage"
+            aria-label="Alle wie viele Tage"
+            (change)="setRhythm(edit, own)"
+          />
+          <span class="small due grow" [class.late]="t.days < 0" [class.today]="t.days === 0">{{
+            t.dueText
+          }}</span>
+        </div>
+        <div class="toggle">
+          <span>Auch im Urlaub</span>
+          <button
+            type="button"
+            class="switch"
+            [class.on]="t.inVacation"
+            [attr.aria-pressed]="t.inVacation"
+            aria-label="Auch im Urlaub"
+            (click)="setInVacation(t.uid, !t.inVacation)"
+          ></button>
+        </div>
+        <div>
+          <h3 class="small muted">Verlauf</h3>
+          @if (t.history.length) {
+            <div class="row-list">
+              @for (h of t.history; track $index) {
+                <div class="entry">
+                  <span>{{ h.who }}</span
+                  ><span class="muted small">{{ h.when }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted small">Noch nie erledigt</p>
+          }
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn warn start" aria-label="Löschen" (click)="remove(t.uid)">
+          <wd-icon name="trash" [size]="18" /><span class="wide-only">Löschen</span>
+        </button>
+        <button type="button" class="btn tint" aria-label="Erledigt" (click)="done(t.uid)">
+          <wd-icon name="check" [size]="18" /><span class="wide-only">Erledigt</span>
+        </button>
+      </div>
+    </div>
+  }
+</dialog>

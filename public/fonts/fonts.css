@@ -1,0 +1,12 @@
+@font-face {
+  font-family: Manrope;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(manrope-latin-wght-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(space-grotesk-latin-wght-normal.woff2) format('woff2');
+}

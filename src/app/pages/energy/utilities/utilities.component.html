@@ -1,0 +1,464 @@
+@if (forecast(); as f) {
+  <section
+    class="card bill"
+    [attr.aria-label]="'Abrechnung ' + f.year"
+    [style.--p]="fold()"
+    (scroll)="scrolled($event)"
+  >
+    <div class="head">
+      <div class="card-title">
+        <h2>Abrechnung {{ f.year }}</h2>
+        <button type="button" class="btn sm outline" (click)="openCosts(costDlg)">Kosten</button>
+      </div>
+      <div class="bill-result">
+        <b class="num" [class.good]="f.gain" [class.bad]="!f.gain">{{ f.result }}</b>
+        <span class="pill sm" [class.green]="f.gain" [class.red]="!f.gain">{{
+          f.gain ? 'Guthaben' : 'Nachzahlung'
+        }}</span>
+      </div>
+    </div>
+    <div class="split-head">
+      <b>Vorauszahlung</b><b class="num">{{ f.prepaid }}</b>
+    </div>
+    <div class="split" role="img" [attr.aria-label]="'Vorauszahlung ' + f.prepaid">
+      @for (p of f.paidBar; track p.kind) {
+        <span [class]="p.kind" [style.--w.%]="p.w"></span>
+      }
+    </div>
+    <div class="split-head">
+      <b>Kosten</b><b class="num">{{ f.cost }}</b>
+    </div>
+    <div class="split" role="img" [attr.aria-label]="'Kosten ' + f.cost">
+      @for (p of f.costBar; track p.kind) {
+        <span [class]="p.kind" [style.--w.%]="p.w"></span>
+      }
+    </div>
+    <div class="bill-stats">
+      <div class="stat">
+        <span class="muted small">Bezahlt bis {{ f.paidUntil }}</span
+        ><b class="num">{{ f.paid }}</b>
+      </div>
+      <div class="stat">
+        <span class="muted small">Passende Vorauszahlung</span><b class="num">{{ f.fit }}</b>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="more"
+      [attr.aria-expanded]="showCalc()"
+      (click)="showCalc.set(!showCalc())"
+    >
+      <span class="grow">Rechnung</span
+      ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showCalc()" />
+    </button>
+    @if (showCalc()) {
+      <div class="row-list bill-lines">
+        @for (l of f.lines; track l.name) {
+          <div class="bill-line">
+            <span class="sign num muted">{{ l.sign }}</span>
+            <span class="sw" [class]="l.kind"></span>
+            <span class="grow"
+              ><b>{{ l.name }}</b
+              ><span class="muted small num block">{{ l.detail }}</span></span
+            >
+            <b class="num">{{ l.value }}</b>
+          </div>
+        }
+        <div class="bill-line total">
+          <span class="sign num muted">=</span>
+          <span class="sw" [class]="f.gain ? 'gain' : 'loss'"></span>
+          <b class="grow">{{ f.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
+          <b class="num" [class.good]="f.gain" [class.bad]="!f.gain">{{ f.result }}</b>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<section class="card" aria-label="Zähler">
+  <div class="card-title">
+    <h2>Zähler</h2>
+    <div class="head-actions">
+      @if (!forecast()) {
+        <button type="button" class="btn sm outline" (click)="openCosts(costDlg)">Kosten</button>
+      }
+      @if (ha.isAdmin()) {
+        <button
+          type="button"
+          class="btn sm icon tint"
+          aria-label="Ablesen"
+          title="Ablesen"
+          (click)="openForm(dlg, readForm)"
+        >
+          <wd-icon name="plus" [size]="18" />
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (dueText(); as d) {
+    <p class="due small">{{ d }}</p>
+  }
+
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+  <dialog #dlg (click)="closeOnBackdrop($event, dlg)">
+    <form #readForm class="dialog-form" (submit)="$event.preventDefault(); submit(dlg, readForm)">
+      <div class="dialog-head">
+        <h2 tabindex="-1" autofocus>Zähler ablesen</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="dlg.close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        <label
+          ><span class="muted small">Datum</span>
+          <span class="picker"
+            >{{ readDate()
+            }}<input
+              type="date"
+              name="date"
+              required
+              (input)="onDate($event)"
+              (click)="showPicker($event)" /></span
+        ></label>
+        @for (m of regular; track m.id) {
+          <label
+            ><span class="muted small">{{ m.name }} ({{ m.unit }})</span>
+            <input type="text" inputmode="decimal" [name]="m.id" [placeholder]="lastText(m)"
+          /></label>
+        }
+        <details class="rare">
+          <summary>Weitere Zähler</summary>
+          <div class="rare-fields">
+            @for (m of rare; track m.id) {
+              <label
+                ><span class="muted small">{{ m.name }} ({{ m.unit }})</span>
+                <input type="text" inputmode="decimal" [name]="m.id" [placeholder]="lastText(m)"
+              /></label>
+            }
+          </div>
+        </details>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="saving()">
+          <wd-icon name="check" [size]="18" /><span class="wide-only">Speichern</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+  <dialog #costDlg class="wide" (click)="closeOnBackdrop($event, costDlg)">
+    @if (draft(); as d) {
+      <form class="dialog-form" (submit)="$event.preventDefault(); saveCosts(costDlg)">
+        <div class="dialog-head">
+          <h2 tabindex="-1" autofocus>Kosten und Preise</h2>
+          <button
+            type="button"
+            class="btn sm icon"
+            aria-label="Schließen"
+            title="Schließen"
+            (click)="costDlg.close()"
+          >
+            <wd-icon name="close" [size]="18" />
+          </button>
+        </div>
+        <div class="dialog-body form">
+          <div class="cost-grid">
+            <div class="cost-area cost-base">
+              <label
+                ><span class="muted small">Grundlage</span>
+                <input type="text" [value]="d.basis" (change)="setBasis(val($event))"
+              /></label>
+
+              <h3>Preise</h3>
+              <div class="grid3">
+                <label
+                  ><span class="muted small">Wasser €/m³</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="fmt(d.waterPrice, 2)"
+                    (change)="patch('waterPrice', val($event))"
+                /></label>
+                <label
+                  ><span class="muted small">Abwasser €/m³</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="fmt(d.sewagePrice, 2)"
+                    (change)="patch('sewagePrice', val($event))"
+                /></label>
+                <label
+                  ><span class="muted small">Heizung €/kWh</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [value]="fmt(d.heatPrice, 3)"
+                    (change)="patch('heatPrice', val($event))"
+                /></label>
+              </div>
+            </div>
+
+            <div class="cost-area cost-fixed">
+              <h3>Feste Kosten pro Jahr</h3>
+              <div class="items">
+                @for (f of d.fixed; track $index; let i = $index) {
+                  <div class="item" [class.open]="openItem() === i">
+                    <button
+                      type="button"
+                      class="item-head"
+                      [attr.aria-expanded]="openItem() === i"
+                      (click)="toggleItem(i)"
+                    >
+                      <span class="item-name"
+                        >{{ f.name }}
+                        @if (f.perPerson) {
+                          <small class="muted"
+                            >{{ fmt(f.perYear, 0) }} € × {{ d.persons }} Personen</small
+                          >
+                        }
+                      </span>
+                      <b class="num">{{ fmt(f.perYear * (f.perPerson ? d.persons : 1), 0) }} €</b>
+                      <wd-icon name="chevron" [size]="16" class="chev" />
+                    </button>
+                    @if (openItem() === i) {
+                      <div class="item-edit">
+                        <label
+                          ><span class="muted small">Name</span>
+                          <input
+                            type="text"
+                            [value]="f.name"
+                            (change)="editFixed(i, 'name', val($event))"
+                        /></label>
+                        <label
+                          ><span class="muted small">{{
+                            f.perPerson ? 'Euro pro Jahr und Person' : 'Euro pro Jahr'
+                          }}</span>
+                          <input
+                            type="text"
+                            inputmode="decimal"
+                            [value]="fmt(f.perYear, 0)"
+                            (change)="editFixed(i, 'perYear', val($event))"
+                        /></label>
+                        <div class="item-actions">
+                          <button
+                            type="button"
+                            class="btn sm outline"
+                            [class.on]="f.perPerson"
+                            [attr.aria-pressed]="!!f.perPerson"
+                            (click)="editFixed(i, 'perPerson', !f.perPerson)"
+                          >
+                            Pro Person
+                          </button>
+                          <button type="button" class="link danger" (click)="removeFixed(i)">
+                            Entfernen
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+              <button type="button" class="link" (click)="addFixed()">+ Posten</button>
+              <div class="stepper-row">
+                <span>Personen im Haushalt</span>
+                <span class="stepper">
+                  <button type="button" aria-label="Eine Person weniger" (click)="stepPersons(-1)">
+                    <wd-icon name="minus" [size]="16" />
+                  </button>
+                  <b class="num">{{ d.persons }}</b>
+                  <button type="button" aria-label="Eine Person mehr" (click)="stepPersons(1)">
+                    <wd-icon name="plus" [size]="16" />
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <div class="cost-area cost-pay">
+              <h3>Vorauszahlung pro Monat</h3>
+              @for (p of d.prepayments; track $index; let i = $index) {
+                <div class="line">
+                  <span class="picker grow"
+                    >ab {{ monthText(p.from) }}
+                    <input
+                      type="month"
+                      [value]="p.from"
+                      aria-label="Ab Monat"
+                      (change)="editPrepay(i, 'from', val($event))"
+                      (click)="showPicker($event)"
+                  /></span>
+                  <span class="money"
+                    ><input
+                      type="text"
+                      inputmode="decimal"
+                      [value]="fmt(p.amount, 0)"
+                      (change)="editPrepay(i, 'amount', val($event))"
+                      aria-label="Euro pro Monat"
+                  /></span>
+                  <button
+                    type="button"
+                    class="del"
+                    aria-label="Vorauszahlung entfernen"
+                    (click)="removePrepay(i)"
+                  >
+                    <wd-icon name="trash" [size]="16" />
+                  </button>
+                </div>
+              }
+              <button type="button" class="link" (click)="addPrepay()">+ Änderung</button>
+
+              <div class="sum">
+                <div class="stat">
+                  <span class="muted small">Feste Kosten</span
+                  ><b class="num">{{ fmt(fixedSum(d), 0) }} €/Jahr</b>
+                </div>
+                <div class="stat">
+                  <span class="muted small">Vorauszahlung {{ year }}</span
+                  ><b class="num">{{ fmt(prepaid(d), 0) }} €</b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        @if (ha.isAdmin()) {
+          <div class="dialog-actions">
+            <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="saving()">
+              <wd-icon name="check" [size]="18" /><span class="wide-only">Speichern</span>
+            </button>
+          </div>
+        }
+      </form>
+    }
+  </dialog>
+
+  <ng-template #hist>
+    @if (history(); as h) {
+      @if (h.charts.length) {
+        <div class="chart">
+          <div class="chart-head">
+            <b>{{ h.pick.title }}</b>
+            <span class="muted small">{{ h.compare }}</span>
+          </div>
+          @for (c of h.charts; track c.label) {
+            <div class="chart-row" role="img" [attr.aria-label]="c.label">
+              <div class="row-head">
+                <button
+                  type="button"
+                  class="label-btn"
+                  [title]="c.info"
+                  [attr.aria-expanded]="info() === c.label"
+                  (click)="info.set(info() === c.label ? null : c.label)"
+                >
+                  {{ c.label }}
+                </button>
+                <b class="num small">{{ c.bars[h.pickIndex].text }}</b>
+              </div>
+              @if (info() === c.label) {
+                <p class="muted small info">{{ c.info }}</p>
+              }
+              <div class="bars" [class.low]="$index > 0">
+                @for (b of c.bars; track $index; let i = $index) {
+                  @if (i > 0 && h.months[i].key.endsWith('-01')) {
+                    <span class="col-sep"></span>
+                  }
+                  <button
+                    type="button"
+                    class="bar-col"
+                    [class.on]="h.pickIndex === i"
+                    (click)="pick.set(i)"
+                    (mouseenter)="pick.set(i)"
+                    [attr.aria-label]="h.months[i].title + ': ' + b.text"
+                  >
+                    <span
+                      class="bar-fill"
+                      [class.rough]="h.months[i].rough"
+                      [style.--level.%]="b.pct"
+                    ></span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          <div class="bar-labels" aria-hidden="true">
+            @for (m of h.months; track $index) {
+              @if (!$first && m.key.endsWith('-01')) {
+                <span class="col-sep"></span>
+              }
+              <span>{{ m.label }}</span>
+            }
+          </div>
+          <div class="bar-years" aria-hidden="true">
+            @for (y of h.years; track y.year) {
+              @if (!$first) {
+                <span class="col-sep"></span>
+              }
+              <span [style.--months]="y.count">{{ y.year }}</span>
+            }
+          </div>
+          @if (h.yearly) {
+            <p class="muted small yearly">{{ h.yearly }}</p>
+          }
+        </div>
+      }
+      <div class="hist-scroll">
+        <table class="hist">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Stand</th>
+              <th>Verbrauch</th>
+              <th>Pro Tag</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of h.rows; track r.t) {
+              <tr>
+                <td>{{ r.date }}</td>
+                <td class="num">{{ r.stand }}</td>
+                <td class="num">{{ r.used }}</td>
+                <td class="num">{{ r.perDay }}</td>
+                <td>
+                  @if (ha.isAdmin()) {
+                    <button
+                      type="button"
+                      class="del"
+                      aria-label="Ablesung löschen"
+                      (click)="remove(h.meter, r.t)"
+                    >
+                      <wd-icon name="trash" [size]="16" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </ng-template>
+
+  <div class="tiles">
+    @for (m of tiles(); track m.id) {
+      <button type="button" class="tile" [class.sel]="selected() === m.id" (click)="toggle(m.id)">
+        <span class="name"><wd-icon [name]="m.icon" />{{ m.name }}</span>
+        <b class="num big">{{ m.stand }}</b>
+        <span class="muted small">{{ m.when }}</span>
+        <span class="year"
+          >{{ m.year }}<span class="block">{{ m.yearCost }}</span></span
+        >
+      </button>
+      @if (selected() === m.id) {
+        <div class="hist-inline"><ng-container [ngTemplateOutlet]="hist" /></div>
+      }
+    }
+  </div>
+  <div class="hist-below"><ng-container [ngTemplateOutlet]="hist" /></div>
+</section>

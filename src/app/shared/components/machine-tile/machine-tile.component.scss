@@ -1,0 +1,51 @@
+@use 'shared';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+.what > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.big {
+  font-size: 22px;
+}
+/* Der Strich liegt innen: etwas groesser, damit der Ring so gross wirkt wie ein Symbol im Kreis */
+.ring {
+  width: 39px;
+  height: 39px;
+  margin: -1.5px;
+  flex: none;
+  color: var(--wd-blue);
+}
+.done {
+  margin-top: 10px;
+  align-self: flex-start;
+}
+/* Unten wie die Balken der Strom-Kachel */
+.foot {
+  margin-top: auto;
+  padding-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Auf einer grauen Kachel braucht das graue Symbol eine dunklere Flaeche, die Ansicht setzt sie */
+.tone-icon:not(.blue):not(.green):not(.red) {
+  background: var(--machine-icon, var(--wd-surface-2));
+}

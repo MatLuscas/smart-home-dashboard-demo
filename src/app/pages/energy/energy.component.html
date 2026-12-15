@@ -1,0 +1,359 @@
+<div class="seg sections" role="tablist">
+  @for (s of sections; track s.id) {
+    <button
+      type="button"
+      role="tab"
+      [class.on]="section() === s.id"
+      [attr.aria-selected]="section() === s.id"
+      (click)="section.set(s.id)"
+    >
+      {{ s.label }}
+    </button>
+  }
+</div>
+
+@if (section() === 'costs') {
+  <wd-utilities />
+} @else if (section() === 'power') {
+  <div class="grid power">
+    <wd-power />
+  </div>
+} @else {
+  <div class="grid">
+    @for (car of cars(); track car.name) {
+      <section class="card car" [class.charged]="!!charge()[car.name]" [attr.aria-label]="car.name">
+        <div class="card-title">
+          <h2>{{ car.name }}</h2>
+          <span class="muted small">{{ car.owner }}</span>
+          @if (car.location) {
+            <span class="muted small">· {{ car.location }}</span>
+          }
+          @if (car.odometer) {
+            <span class="muted small num">· {{ car.odometer }}</span>
+          }
+          @if (car.connected && car.charging) {
+            <span class="pill blue sm">Lädt</span>
+          }
+        </div>
+        @if (car.connected) {
+          <div class="car-hero">
+            <div class="car-stage">
+              @if (car.image) {
+                <img class="car-img" [src]="car.image" [alt]="car.name" />
+              }
+              @if (car.lockEntity) {
+                @if (car.unlocked) {
+                  <button
+                    type="button"
+                    class="pill amber sm badge lock-badge"
+                    (click)="ha.call('lock', 'lock', car.lockEntity)"
+                  >
+                    <wd-icon name="lock" [size]="14" />Abschließen
+                  </button>
+                } @else {
+                  <span class="pill green sm badge lock-badge"
+                    ><wd-icon name="lock" [size]="14" />Zu</span
+                  >
+                }
+              }
+              @if (car.charging) {
+                <span class="pill blue sm badge plug-badge"
+                  ><wd-icon name="plug" [size]="14" />{{ car.power }}</span
+                >
+              }
+              @if (car.doorsOpen) {
+                <span class="pill red sm badge door-badge"
+                  ><wd-icon name="door" [size]="14" />Tür offen</span
+                >
+              }
+            </div>
+            <div class="soc-line">
+              <b class="num soc">{{ car.soc }} %</b>
+              <span class="num muted">{{ car.range }}</span>
+              <span class="grow"></span>
+              @if (car.limitEntity) {
+                <span class="num muted small">Ziel {{ car.limit }} %</span>
+              }
+            </div>
+            <div
+              class="bar soc-bar"
+              role="img"
+              [attr.aria-label]="
+                'Ladestand ' + car.soc + ' Prozent, Ladeziel ' + car.limit + ' Prozent'
+              "
+              [style.--level.%]="car.soc"
+              [style.--limit.%]="car.limit"
+            >
+              <span [class]="car.socTone"></span>
+              @if (car.limitEntity) {
+                <i class="limit-mark"></i>
+              }
+            </div>
+          </div>
+          <div class="car-tiles">
+            @if (car.switchEntity || car.limitEntity) {
+              <div class="tile charge-tile">
+                <div class="tile-head">
+                  <span class="tone-icon" [class.blue]="car.charging"
+                    ><wd-icon name="plug" [size]="16"
+                  /></span>
+                  <span class="muted small">Laden</span>
+                  <span class="grow"></span>
+                  @if (car.switchEntity) {
+                    <button
+                      type="button"
+                      class="btn sm icon"
+                      [class.on]="car.switchOn"
+                      [attr.aria-label]="car.switchOn ? 'Laden stoppen' : 'Laden starten'"
+                      (click)="
+                        ha.call('switch', car.switchOn ? 'turn_off' : 'turn_on', car.switchEntity)
+                      "
+                    >
+                      <wd-icon [name]="car.switchOn ? 'pause' : 'play'" [size]="14" />
+                    </button>
+                  }
+                </div>
+                <b class="num">{{
+                  car.charging ? car.power : car.switchOn ? 'Fertig' : 'Pausiert'
+                }}</b>
+                @if (car.full) {
+                  <span class="muted small num">{{ car.full }}</span>
+                }
+                @if (car.curve; as cv) {
+                  <svg
+                    class="curve"
+                    viewBox="0 0 200 48"
+                    preserveAspectRatio="none"
+                    role="img"
+                    [attr.aria-label]="'Ladeleistung ' + cv.label + ', höchstens ' + cv.peak"
+                  >
+                    <path class="curve-area" [attr.d]="cv.area" />
+                    <path class="curve-line" [attr.d]="cv.line" />
+                  </svg>
+                  <span class="curve-axis muted small num"
+                    ><span>{{ cv.label }}</span
+                    ><span>max. {{ cv.peak }}</span></span
+                  >
+                }
+                @if (car.limitEntity) {
+                  <div class="seg" role="group" aria-label="Ladeziel">
+                    @for (l of limits; track l) {
+                      <button
+                        type="button"
+                        [class.on]="car.limit === l"
+                        (click)="ha.call('number', 'set_value', car.limitEntity, { value: l })"
+                      >
+                        {{ l }} %
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (car.climateEntity) {
+              <div class="tile">
+                <div class="tile-head">
+                  <span class="tone-icon" [class.blue]="car.climateOn"
+                    ><wd-icon name="thermo" [size]="16"
+                  /></span>
+                  <span class="muted small">Klima</span>
+                  <span class="grow"></span>
+                  <button
+                    type="button"
+                    class="switch"
+                    [class.on]="car.climateOn"
+                    [attr.aria-pressed]="car.climateOn"
+                    [attr.aria-label]="car.climateOn ? 'Klima ausschalten' : 'Vorklimatisieren'"
+                    (click)="climate(car.climateEntity, car.climateOn)"
+                  ></button>
+                </div>
+                <div class="climate-row">
+                  <span class="temp-value start"
+                    ><b class="num">{{ car.inside || car.climate }}</b
+                    ><span class="muted small">{{
+                      car.climateOn ? 'Innen, heizt' : 'Innen'
+                    }}</span></span
+                  >
+                  @if (car.target !== null) {
+                    <div class="temp" role="group" aria-label="Zieltemperatur">
+                      <button
+                        type="button"
+                        class="btn icon"
+                        aria-label="Kälter"
+                        (click)="setTarget(car.climateEntity, car.target - 0.5)"
+                      >
+                        <wd-icon name="minus" [size]="16" />
+                      </button>
+                      <span class="temp-value"
+                        ><b class="num">{{ car.targetLabel }}</b
+                        ><span class="muted small">Ziel</span></span
+                      >
+                      <button
+                        type="button"
+                        class="btn icon"
+                        aria-label="Wärmer"
+                        (click)="setTarget(car.climateEntity, car.target + 0.5)"
+                      >
+                        <wd-icon name="plus" [size]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            @if (car.actions.length) {
+              <div class="tile actions-tile" role="group" aria-label="Schnellaktionen">
+                @for (a of car.actions; track a.entity) {
+                  <button
+                    type="button"
+                    class="btn sm"
+                    [class.on]="a.on"
+                    [attr.aria-pressed]="a.toggle ? a.on : null"
+                    (click)="action(a)"
+                  >
+                    <wd-icon [name]="a.icon" [size]="14" />{{ a.name }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        } @else if (!charge()[car.name]) {
+          <div class="empty">Noch nicht verbunden</div>
+        }
+        @if (charge()[car.name]; as ch) {
+          <div class="charge" role="group" aria-label="Laden">
+            <div class="charge-tiles">
+              <div class="stat">
+                <span class="muted small">{{ ch.label }}</span><b class="num big">{{ ch.kwh }}</b
+                ><span class="muted small num">{{ ch.cost }}</span>
+              </div>
+              <div class="stat">
+                <span class="muted small">Ladevorgänge</span><b class="num big">{{ ch.count }}</b
+                ><span class="muted small num">{{ ch.avg }}</span>
+              </div>
+              <div class="stat">
+                <span class="muted small">Pro 100 km</span><b class="num big">≈ {{ ch.per100 }}</b
+                ><span class="muted small num">bei {{ ch.consumption }}</span>
+              </div>
+            </div>
+            <div class="seg car-range" role="group" aria-label="Zeitraum">
+              @for (r of carRanges; track r.id) {
+                <button type="button" [class.on]="carRange() === r.id" (click)="carRange.set(r.id)">
+                  {{ r.label }}
+                </button>
+              }
+            </div>
+            <div class="months" role="img" [attr.aria-label]="ch.barsLabel">
+              <div class="col-axis muted small num" aria-hidden="true">
+                @for (m of ch.bars; track m.key) {
+                  @if (m.sep) {
+                    <span class="col-sep"></span>
+                  }
+                  <span>{{ m.value }}</span>
+                }
+              </div>
+              <div class="col-chart">
+                @for (m of ch.bars; track m.key) {
+                  @if (m.sep) {
+                    <span class="col-sep"></span>
+                  }
+                  <span class="col-bar" [class.on]="m.now"
+                    ><span class="fill" [style.--level.%]="m.level"></span
+                  ></span>
+                }
+              </div>
+              <div class="col-axis muted small" aria-hidden="true">
+                @for (m of ch.bars; track m.key) {
+                  @if (m.sep) {
+                    <span class="col-sep"></span>
+                  }
+                  <span>{{ m.name }}</span>
+                }
+              </div>
+            </div>
+            @if (ch.sessions.length) {
+              <div class="row-list sessions">
+                @for (s of ch.sessions; track s.key) {
+                  <div class="session">
+                    <span class="grow"
+                      ><b>{{ s.day }}</b
+                      ><span class="muted small num block">{{ s.time }}</span></span
+                    >
+                    <span class="num">{{ s.kwh }}</span>
+                    <b class="num cost">{{ s.cost }}</b>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @for (t of trips(); track t.name) {
+      <section class="card" [attr.aria-label]="'Fahrten ' + t.name">
+        <div class="card-title">
+          <h2>Fahrten</h2>
+          <span class="muted small">7 Tage</span>
+        </div>
+        <div class="tiles">
+          <div class="stat">
+            <span class="muted small">Strecke</span><b class="num big">{{ t.km }}</b>
+          </div>
+          <div class="stat">
+            <span class="muted small">Verbraucht</span><b class="num big">{{ t.kwh }}</b>
+          </div>
+          <div class="stat">
+            <span class="muted small">Kosten</span><b class="num big">{{ t.cost }}</b>
+          </div>
+        </div>
+        <div class="row-list trips">
+          @for (d of t.days; track d.key) {
+            <div class="trip">
+              <b class="trip-day">{{ d.day }}</b>
+              <span class="bar"><span class="blue" [style.--level.%]="d.level"></span></span>
+              <span class="num trip-km">{{ d.km }}</span>
+              <span class="num muted small trip-kwh">{{ d.kwh }}</span>
+              <b class="num trip-cost">{{ d.cost }}</b>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Kosten je 100 km stehen beim Auto, sobald es Ladedaten hat; bis dahin hier -->
+    @if (!hasCharge()) {
+      <section class="card" aria-label="Kosten">
+        <div class="card-title"><h2>Kosten</h2></div>
+        <div class="tiles">
+          <div class="stat">
+            <span class="muted small">100 km Auto</span><b class="num big">{{ per100() }} €</b>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (!carCharging()) {
+      <section class="card" aria-label="Wallbox">
+        <div class="card-title"><h2>Wallbox</h2></div>
+        @if (wallbox().connected) {
+          <div class="tiles">
+            <div class="stat">
+              <span class="muted small">Leistung</span><b class="num big">{{ wallbox().power }}</b>
+            </div>
+            <div class="stat">
+              <span class="muted small">Heute geladen</span
+              ><b class="num big">{{ wallbox().today }}</b>
+            </div>
+            <div class="stat">
+              <span class="muted small">Kosten heute</span
+              ><b class="num big">{{ wallbox().cost }}</b>
+            </div>
+          </div>
+        } @else {
+          <div class="empty">Noch nicht verbunden</div>
+        }
+      </section>
+    }
+  </div>
+}

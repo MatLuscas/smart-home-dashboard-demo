@@ -1,0 +1,190 @@
+@use 'shared';
+
+:host {
+  flex: 1;
+  min-height: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px;
+  height: 100%;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.map {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+}
+.maphead {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+/* Quer steht der Knopf in der freien Ecke des Grundrisses, sonst bliebe ueber der Karte eine Luecke */
+@media (min-width: 1024px) {
+  .map {
+    position: relative;
+  }
+  .maphead {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
+    margin: 0;
+  }
+}
+/* Hochkant waechst die Karte mit dem Grundriss, statt die Spalte zu fuellen */
+@media (max-width: 1023px) {
+  .map {
+    flex: none;
+  }
+}
+/* Die drei Stationsknoepfe in einer Reihe; wird es zu eng, rutscht ein ganzer Knopf in die naechste Zeile statt seiner Schrift */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tiles .btn {
+  flex: 1 1 auto;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.fb {
+  margin: 12px 2px 0;
+  color: var(--wd-blue-fg);
+}
+.plan-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan-wrap wd-floorplan {
+  width: 100%;
+  height: 100%;
+}
+.narrow {
+  display: none !important;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .stats {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+  .stats div b {
+    font-size: 14px;
+  }
+}
+.stats b {
+  font-size: 15px;
+  font-weight: 500;
+}
+button:focus-visible {
+  outline: 2px solid var(--wd-blue);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  :host {
+    flex: none;
+  }
+  .left {
+    display: contents;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .side {
+    display: contents;
+  }
+  wd-vacuum-card {
+    order: 1;
+  }
+  .map {
+    order: 2;
+  }
+  .station {
+    order: 3;
+  }
+  .settings {
+    order: 4;
+  }
+  .stats {
+    order: 5;
+  }
+  wd-vacuum-plans {
+    order: 6;
+  }
+  .wide {
+    display: none !important;
+  }
+  .narrow {
+    display: block !important;
+  }
+  .plan-wrap,
+  .plan-wrap wd-floorplan {
+    height: auto;
+  }
+  .fit {
+    container-type: inline-size;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .wide {
+    display: none !important;
+  }
+  .narrow {
+    display: block !important;
+  }
+  .plan-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .plan-wrap wd-floorplan {
+    width: 100%;
+    height: auto;
+  }
+}

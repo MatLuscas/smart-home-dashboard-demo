@@ -1,0 +1,81 @@
+@use 'shared';
+
+:host(.hidden) {
+  display: none;
+}
+.card-title wd-icon {
+  color: var(--wd-muted);
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+}
+.due {
+  flex: none;
+}
+.grow {
+  flex: 1;
+}
+.due.grow {
+  text-align: right;
+}
+// Aufgeklappte lange Listen scrollen in sich, am Handy wie breit
+.card > .row-list {
+  max-height: 290px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+.rhythm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rhythm select {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.days {
+  width: 88px;
+}
+.hidden {
+  display: none;
+}
+h3 {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}

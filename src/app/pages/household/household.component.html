@@ -1,0 +1,108 @@
+<div class="grid">
+  <div class="col">
+    <section class="card shop" aria-label="Einkaufsliste">
+      <div class="card-title">
+        <wd-icon name="receipt" />
+        <h2>Einkaufen</h2>
+        @if (lists.length > 1) {
+          <select
+            [value]="list()"
+            aria-label="Liste"
+            (change)="list.set($any($event.target).value)"
+          >
+            @for (l of lists; track l.entity) {
+              <option [value]="l.entity">{{ l.name }}</option>
+            }
+          </select>
+        }
+      </div>
+      <form class="add" (submit)="$event.preventDefault(); add(field, amount)">
+        <input
+          #field
+          type="text"
+          placeholder="Hinzufügen"
+          aria-label="Artikel hinzufügen"
+          enterkeyhint="done"
+          autocomplete="off"
+        />
+        <input
+          #amount
+          class="amount"
+          type="text"
+          placeholder="Zusatz"
+          aria-label="Zusatz"
+          enterkeyhint="done"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn icon tint" aria-label="Hinzufügen">
+          <wd-icon name="plus" [size]="18" />
+        </button>
+      </form>
+      <div class="scroll" lang="de">
+        <div class="row-list open-list">
+          @for (i of open(); track i.uid) {
+            <button
+              type="button"
+              class="shop-row"
+              [class.done]="leaving().has(i.uid)"
+              [attr.aria-label]="i.summary + ' abhaken'"
+              (click)="tick(i, true)"
+            >
+              <span class="check" aria-hidden="true"
+                ><wd-icon name="check" [size]="14" [stroke]="3"
+              /></span>
+              <b class="item">{{ i.summary }}</b>
+              @if (i.description) {
+                <span class="muted small">{{ i.description }}</span>
+              }
+            </button>
+          } @empty {
+            <p class="muted small">Liste ist leer</p>
+          }
+        </div>
+        @if (bought().length) {
+          <h3 class="muted small">Zuletzt gekauft</h3>
+          <div class="items small-items">
+            @for (i of bought(); track i.uid) {
+              <button
+                type="button"
+                class="tile past"
+                [class.soon]="leaving().has(i.uid)"
+                [attr.aria-label]="i.summary + ' wieder auf die Liste'"
+                (click)="tick(i, false)"
+              >
+                {{ i.summary }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <wd-tasks-card />
+  </div>
+
+  <div class="col">
+    <section class="card laundry" aria-label="Wäsche" data-jump="laundry">
+      <div class="card-title">
+        <wd-icon name="washer" />
+        <h2>Wäsche</h2>
+      </div>
+      <div class="machines">
+        @for (m of machines(); track m.id) {
+          <div class="tile machine"><wd-machine-tile [tile]="m" /></div>
+        }
+      </div>
+      @if (warnings().length) {
+        <div class="warns">
+          @for (w of warnings(); track w) {
+            <span class="pill sm red">{{ w }}</span>
+          }
+        </div>
+      }
+    </section>
+
+    <wd-waste-card [showDates]="true" class="bins" data-jump="waste" />
+    <wd-events-card class="events" />
+  </div>
+</div>

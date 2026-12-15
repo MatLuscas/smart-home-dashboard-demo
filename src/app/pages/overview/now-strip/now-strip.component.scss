@@ -1,0 +1,56 @@
+@use 'shared';
+
+/* Ohne Kachel nimmt die Leiste keinen Platz (sonst bliebe die Luft zwischen den Bloecken) */
+:host(.empty) {
+  display: none;
+}
+/* Nebeneinander, so viele wie passen, weitere brechen um; eine allein fuellt die Zeile */
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.live {
+  border: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.big {
+  font-size: 22px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+.what > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+  margin: 4px 0 2px;
+}
+.spark span {
+  flex: 1;
+  height: max(2px, var(--level, 0%));
+  border-radius: 2px;
+  background: var(--wd-line-strong);
+}
+.spark .on {
+  background: var(--wd-blue);
+}

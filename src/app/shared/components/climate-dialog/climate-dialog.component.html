@@ -1,0 +1,126 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+<dialog #dlg (click)="closeOnBackdrop($event)">
+  <div class="head">
+    <h2>{{ title() }}</h2>
+    <button
+      type="button"
+      class="btn sm icon"
+      aria-label="Schließen"
+      title="Schließen"
+      (click)="dlg.close()"
+    >
+      <wd-icon name="close" [size]="18" />
+    </button>
+  </div>
+  <div class="top">
+    @if (now(); as n) {
+      <div class="compass muted small" [class.open]="showLegend()">
+        @if (showLegend()) {
+          <span class="n">Feucht</span><span class="w">Kühl</span>
+        }
+        <button
+          type="button"
+          class="dialbtn"
+          aria-label="Legende"
+          [attr.aria-expanded]="showLegend()"
+          (click)="showLegend.set(!showLegend())"
+        >
+          <wd-comfort class="dial" [temperature]="n.t" [humidity]="n.rh" />
+        </button>
+        @if (showLegend()) {
+          <span class="e">Warm</span><span class="s">Trocken</span>
+        }
+      </div>
+      <span class="vals"
+        ><b class="num">{{ n.temp }} · {{ n.hum }}</b
+        ><span class="muted small">{{ n.state }}</span></span
+      >
+    }
+    <div class="seg" role="group" aria-label="Zeitraum">
+      @for (r of ranges; track r.id) {
+        <button type="button" [class.on]="range().id === r.id" (click)="setRange(r)">
+          {{ r.label }}
+        </button>
+      }
+    </div>
+  </div>
+  @for (c of charts(); track c.label) {
+    <figure [attr.aria-label]="c.label + ', ' + c.summary">
+      <figcaption>
+        <b>{{ c.label }}</b
+        ><span class="muted small">{{ c.summary }}</span>
+      </figcaption>
+      @if (c.path) {
+        <div class="plot">
+          <div class="y muted small">
+            <span>{{ c.max }}</span
+            ><span>{{ c.min }}</span>
+          </div>
+          <div
+            class="area"
+            (pointermove)="hover($event)"
+            (pointerdown)="hover($event)"
+            (pointerleave)="active.set(null)"
+          >
+            @for (t of c.ticks; track t.t) {
+              <span class="tick" [class.major]="t.major" [style.--x.%]="t.x"></span>
+            }
+            @for (band of c.bands; track band.left) {
+              <span
+                class="band"
+                [class]="band.kind"
+                [style.--x.%]="band.left"
+                [style.--w.%]="band.width"
+                ><wd-icon [name]="band.icon" [size]="14"
+              /></span>
+            }
+            <svg
+              [attr.viewBox]="'0 0 ' + W + ' ' + H"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <line x1="0" [attr.x2]="W" y1="1" y2="1" class="grid" />
+              <line x1="0" [attr.x2]="W" [attr.y1]="H - 1" [attr.y2]="H - 1" class="grid" />
+              @if (c.area) {
+                <path [attr.d]="c.area" class="range" />
+              }
+              <path [attr.d]="c.path" class="line" />
+            </svg>
+            @if (c.tip; as tip) {
+              <span class="cross" [style.--x.%]="tip.x"></span>
+              <span class="dot" [style.--x.%]="tip.x" [style.--y.%]="tip.y"></span>
+              <span class="tip" [class.flip]="tip.x > 60" [style.--x.%]="tip.x"
+                ><b>{{ tip.value }}</b> {{ tip.time }}
+                @for (n of tip.notes; track n) {
+                  <wd-icon [name]="n" [size]="14" class="tip-ico" />
+                }
+              </span>
+            }
+          </div>
+        </div>
+        <div class="x muted small">
+          @for (t of c.ticks; track t.t) {
+            @if (t.x > 4 && t.x < 96) {
+              <span class="x-label" [class.major]="t.major" [style.--x.%]="t.x">{{ t.label }}</span>
+            }
+          }
+        </div>
+      } @else {
+        <p class="muted small none">Noch keine Daten</p>
+      }
+    </figure>
+  } @empty {
+    @for (label of placeholders; track label) {
+      <figure aria-hidden="true">
+        <figcaption>
+          <b>{{ label }}</b>
+        </figcaption>
+        <div class="plot">
+          <div class="y"></div>
+          <div class="area"></div>
+        </div>
+        <div class="x"></div>
+      </figure>
+    }
+  }
+</dialog>

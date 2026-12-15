@@ -1,0 +1,129 @@
+@use 'shared';
+
+
+.grid {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.clim {
+  height: 26px;
+  padding: 0 10px 0 4px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.dial {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wd-surface-2);
+  color: var(--wd-muted);
+}
+.ico.on {
+  background: var(--wd-amber-bg);
+  color: var(--wd-amber);
+}
+.moods {
+  margin: 4px 0 8px;
+}
+.dev {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.dname {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.block {
+  display: block;
+}
+.sname {
+  font-size: 14px;
+}
+input[type='range'] {
+  width: 40%;
+  accent-color: var(--lamp, var(--wd-amber));
+}
+.more.low {
+  color: var(--wd-red-fg);
+  font-weight: 500;
+}
+.one {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.printer {
+  padding: 12px 0;
+}
+.batts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding-top: 8px;
+}
+.batt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.batt.low .num {
+  color: var(--wd-red-fg);
+}
+/* Breit passt die Seite auf den Bildschirm, jede Spalte scrollt in sich; am Handy scrollt die Seite */
+@media (min-width: 768px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+  }
+  .grid {
+    height: 100%;
+    align-items: stretch;
+  }
+  .col {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -1,0 +1,45 @@
+<div class="layout">
+  <section class="card map" aria-label="Batterien im Grundriss">
+    <wd-floorplan
+      class="wide fit"
+      [landscape]="true"
+      [batteries]="true"
+      [selectedBattery]="selected()"
+      (pickBattery)="pick($event)"
+    />
+    <wd-floorplan
+      class="narrow"
+      [batteries]="true"
+      [selectedBattery]="selected()"
+      (pickBattery)="pick($event)"
+    />
+  </section>
+  <section class="card list" aria-label="Batterien nach Raum">
+    @for (g of groups(); track g.name) {
+      <h3 class="muted small">{{ g.name }}</h3>
+      <div class="row-list">
+        @for (b of g.items; track b.id) {
+          <button
+            type="button"
+            class="row"
+            [attr.data-id]="b.id"
+            [class.low]="b.level === null || b.level < low"
+            [class.sel]="selected() === b.id"
+            [attr.aria-pressed]="selected() === b.id"
+            (click)="pick(b.id)"
+          >
+            <span class="name">{{ b.name }}</span>
+            @if (b.level === null) {
+              <span class="none small">Kein Signal</span>
+            } @else {
+              <span class="level num">{{ b.level }} %</span>
+              <span class="bar"
+                ><span [class]="b.level < low ? 'red' : 'green'" [style.--level.%]="b.level"></span
+              ></span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </section>
+</div>

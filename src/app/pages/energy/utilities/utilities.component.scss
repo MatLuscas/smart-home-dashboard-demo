@@ -1,0 +1,483 @@
+@use 'shared';
+
+/* Abrechnung (40 %) und Zaehler (60 %) nebeneinander, am Handy untereinander; ohne Abrechnung nimmt der Zaehler die ganze Breite */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+section:only-of-type {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 901px) {
+  :host {
+    height: 100%;
+    align-items: stretch;
+  }
+  :host > section {
+    min-height: 0;
+    max-height: 100%;
+    align-self: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* Breit bleibt der Kopf stehen, der Titel der Zaehler-Karte ebenso; die Abrechnungszahl schrumpft beim Scrollen */
+@media (min-width: 901px) {
+  :host > section > .card-title,
+  .head {
+    position: sticky;
+    top: -16px;
+    z-index: 1;
+    margin: -16px -20px 0;
+    padding: 16px 20px 8px;
+    background: var(--wd-surface);
+  }
+  .head > .card-title {
+    margin: 0;
+  }
+  .bill .bill-result > b {
+    font-size: calc(36px - 14px * var(--p, 0));
+  }
+}
+/* Zwischen Handy und breit stehen beide Karten untereinander und scrollen zusammen */
+@media (min-width: 768px) and (max-width: 900px) {
+  :host {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+/* So viele Kacheln je Zeile, wie mit Namen und Stand in einer Zeile passen */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tile.sel {
+  border-color: var(--wd-blue-line);
+}
+.name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.big {
+  font-size: 22px;
+}
+.year .block {
+  display: block;
+}
+.year {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.hist-inline {
+  display: none;
+}
+@media (max-width: 600px) {
+  .hist-inline {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .hist-below {
+    display: none;
+  }
+}
+dialog {
+  border: 0;
+  padding: 0;
+  border-radius: 24px;
+  background: var(--wd-surface);
+  color: var(--wd-text);
+  width: min(440px, calc(100vw - 24px));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+dialog.wide {
+  width: min(560px, calc(100vw - 24px));
+}
+.cost-grid,
+.cost-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+// Die Kosten sind zu lang fuer eine Spalte, sobald der Platz fuer zwei da ist
+@media (min-width: 760px) {
+  dialog.wide {
+    width: min(880px, calc(100vw - 48px));
+  }
+  .cost-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'base fixed' 'pay fixed';
+    grid-template-rows: auto 1fr;
+    gap: 16px 24px;
+    align-items: start;
+  }
+  .cost-base {
+    grid-area: base;
+  }
+  .cost-fixed {
+    grid-area: fixed;
+  }
+  .cost-pay {
+    grid-area: pay;
+  }
+}
+dialog {
+  overflow: hidden;
+}
+dialog:focus {
+  outline: 0;
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px;
+}
+.form h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  outline: none;
+}
+.rare summary {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--wd-blue-fg);
+  padding: 8px 0;
+}
+.rare-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.form h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wd-muted);
+  margin-top: 8px;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.form input {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--wd-line-strong);
+  background: var(--wd-surface-2);
+  color: var(--wd-text);
+  font: inherit;
+  font-size: 16px;
+  padding: 0 12px;
+  min-width: 0;
+  width: 100%;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line .grow {
+  flex: 1;
+  min-width: 0;
+}
+.money {
+  position: relative;
+  flex: none;
+  width: 92px;
+  display: block;
+}
+.form .money input {
+  text-align: right;
+  padding-right: 28px;
+}
+.money::after {
+  content: '€';
+  position: absolute;
+  right: 12px;
+  top: 0;
+  line-height: 44px;
+  font-size: 16px;
+  color: var(--wd-muted);
+  pointer-events: none;
+}
+.items > .item + .item {
+  border-top: 1px solid var(--wd-line);
+}
+.item-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.item-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 15px;
+}
+.item-name small {
+  font-size: 12px;
+}
+.chev {
+  flex: none;
+  color: var(--wd-muted);
+  transition: transform 0.15s;
+}
+.item.open .chev {
+  transform: rotate(90deg);
+}
+.item-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 0 16px;
+}
+.item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.link.danger {
+  color: var(--wd-red-fg);
+}
+.stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  padding-top: 4px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stepper b {
+  min-width: 28px;
+  text-align: center;
+  font-size: 16px;
+}
+.stepper button {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--wd-line-strong);
+  background: none;
+}
+.link {
+  border: 0;
+  background: none;
+  color: var(--wd-blue-fg);
+  font-weight: 500;
+  padding: 8px 0;
+  justify-self: start;
+}
+.sum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wd-line);
+}
+.hist {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.hist-inline .hist {
+  margin-top: 0;
+  font-size: 13px;
+}
+.hist-scroll {
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 16px;
+}
+.hist-scroll .hist {
+  margin-top: 0;
+}
+.hist th {
+  position: sticky;
+  top: 0;
+  background: var(--wd-surface);
+  z-index: 1;
+}
+.yearly {
+  margin-top: 8px;
+}
+.hist th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--wd-muted);
+  font-size: 12px;
+  padding: 4px;
+}
+.hist td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--wd-line);
+  white-space: nowrap;
+}
+.chart {
+  margin-top: 16px;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.chart-row {
+  margin-bottom: 8px;
+}
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 120px;
+  border-bottom: 1px solid var(--wd-line);
+}
+.bars.low {
+  height: 44px;
+}
+.bar-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.bar-fill {
+  display: block;
+  border-radius: 4px 4px 0 0;
+  background: var(--wd-muted);
+  opacity: 0.4;
+}
+.bar-fill.rough {
+  opacity: 0.18;
+}
+.bar-fill {
+  height: var(--level, 0%);
+}
+.bar-col.on .bar-fill {
+  background: var(--wd-blue);
+  opacity: 1;
+}
+.bar-col.on .bar-fill.rough {
+  opacity: 0.6;
+}
+.bar-labels {
+  display: flex;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--wd-muted);
+  margin-top: -4px;
+}
+.bar-labels span:not(.col-sep) {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+/* Jahreswechsel mit dem gemeinsamen Strich, unter den Balken nur als Platz */
+.bars > .col-sep {
+  background: var(--wd-line-strong);
+}
+.bar-years {
+  display: flex;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--wd-muted);
+  margin-top: 2px;
+}
+.bar-years span:not(.col-sep) {
+  flex: var(--months, 1) 1 0;
+  min-width: 0;
+  text-align: center;
+}
+.label-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--wd-muted);
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.info {
+  margin: 0 0 8px;
+}
+.del {
+  border: 0;
+  background: none;
+  color: var(--wd-muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 4px;
+  flex: none;
+}
+.note {
+  margin-top: 8px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}

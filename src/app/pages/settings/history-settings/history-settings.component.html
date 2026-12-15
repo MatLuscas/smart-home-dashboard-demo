@@ -1,0 +1,46 @@
+<section class="card" aria-label="Verlauf">
+  <div class="head">
+    <div class="days">
+      <button
+        type="button"
+        class="btn sm icon back"
+        aria-label="Tag davor"
+        [disabled]="back() >= oldest"
+        (click)="back.set(back() + 1)"
+      >
+        <wd-icon name="chevron" [size]="16" />
+      </button>
+      <b class="day">{{ dayLabel() }}</b>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Tag danach"
+        [disabled]="back() === 0"
+        (click)="back.set(back() - 1)"
+      >
+        <wd-icon name="chevron" [size]="16" />
+      </button>
+    </div>
+    @if (only(); as id) {
+      <button type="button" class="pill only" (click)="only.set(null)">
+        {{ ha.name(id) }}<wd-icon name="close" [size]="16" />
+      </button>
+    } @else {
+      <div class="seg" role="group" aria-label="Art">
+        @for (k of kinds; track k.id) {
+          <button type="button" [class.on]="kind() === k.id" (click)="kind.set(k.id)">
+            {{ k.label }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+  <wd-history-list
+    [entities]="entities()"
+    [from]="from()"
+    [to]="to()"
+    [kind]="only() ? 'all' : kind()"
+    [pickable]="!only()"
+    (pick)="only.set($event)"
+  />
+</section>

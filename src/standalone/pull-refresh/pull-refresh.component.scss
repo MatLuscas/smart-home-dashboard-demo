@@ -1,0 +1,51 @@
+// Die Seite selbst scrollt nie, nur der Inhalt darin: kein Mitziehen der ganzen App, wenn man in einer Liste scrollt.
+// manipulation: kein Doppeltipp-Zoom, schnelles Tippen bleibt moeglich.
+html.standalone {
+  touch-action: manipulation;
+}
+html.standalone,
+html.standalone body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100dvh;
+}
+
+wd-pull-refresh {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: #5b9bff;
+  color: #fff;
+  z-index: 99;
+  pointer-events: none;
+  opacity: var(--pull, 0);
+  transform: translateY(calc(var(--pull, 0) * 80px - 60px));
+
+  svg {
+    display: block;
+    width: 40px;
+    height: 40px;
+  }
+  circle {
+    fill: none;
+    stroke-width: 3;
+  }
+  .track {
+    stroke: rgba(255, 255, 255, 0.3);
+  }
+  .progress {
+    stroke: #fff;
+    stroke-linecap: round;
+  }
+  text {
+    fill: #fff;
+    font-size: 16px;
+    font-family: system-ui;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+}

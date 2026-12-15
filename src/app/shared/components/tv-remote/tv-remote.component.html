@@ -1,0 +1,84 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)" (close)="stop()">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      <span class="title grow"
+        ><h2>{{ name }}</h2>
+        <span class="muted small">{{ state() }}</span></span
+      >
+      <button type="button" class="switch" [class.on]="on()" [attr.aria-pressed]="on()" [attr.aria-label]="name + ' schalten'" (click)="power()"></button>
+      <button type="button" class="btn sm icon" aria-label="Schließen" title="Schließen" (click)="close()">
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body">
+      <fieldset class="controls" [disabled]="!on()" [class.idle]="!on()">
+      <div
+        class="pad"
+        role="group"
+        tabindex="0"
+        aria-label="Steuerkreuz: tippen oder wischen, Mitte ist OK"
+        [attr.aria-disabled]="!on()"
+        (pointerdown)="on() && padDown($event)"
+        (pointerup)="padUp($event)"
+        (pointercancel)="stop()"
+        (keydown)="on() && padKey($event)"
+      >
+        <wd-icon class="arrow up" name="chevron" [size]="22" />
+        <wd-icon class="arrow right" name="chevron" [size]="22" />
+        <wd-icon class="arrow down" name="chevron" [size]="22" />
+        <wd-icon class="arrow left" name="chevron" [size]="22" />
+        <span class="ok">OK</span>
+      </div>
+      <div class="keys">
+        <button type="button" class="btn icon" aria-label="Zurück" title="Zurück" (click)="send('BACK')"><wd-icon name="back" [size]="20" /></button>
+        <button type="button" class="btn icon" aria-label="Home" title="Home" (click)="send('HOME')"><wd-icon name="home" [size]="20" /></button>
+        <button type="button" class="btn icon" aria-label="Menü" title="Menü" (click)="send('MENU')"><wd-icon name="more" [size]="20" /></button>
+      </div>
+      <div class="deck">
+        <div class="rocker" role="group" aria-label="Lautstärke">
+          <button type="button" aria-label="Lauter" title="Lauter" (pointerdown)="hold($event, 'VOLUME_UP')" (pointerup)="stop()" (pointercancel)="stop()">
+            <wd-icon name="plus" [size]="20" />
+          </button>
+          <span class="small muted">Vol</span>
+          <button type="button" aria-label="Leiser" title="Leiser" (pointerdown)="hold($event, 'VOLUME_DOWN')" (pointerup)="stop()" (pointercancel)="stop()">
+            <wd-icon name="minus" [size]="20" />
+          </button>
+        </div>
+        <div class="middle">
+          <button type="button" class="btn icon" aria-label="Ton aus oder an" title="Ton aus oder an" (click)="send('VOLUME_MUTE')">
+            <wd-icon name="mute" [size]="20" />
+          </button>
+          <button type="button" class="btn icon" aria-label="Wiedergabe oder Pause" title="Wiedergabe oder Pause" (click)="send('MEDIA_PLAY_PAUSE')">
+            <wd-icon name="play" [size]="18" />
+          </button>
+        </div>
+        <div class="rocker" role="group" aria-label="Kanal">
+          <button type="button" aria-label="Nächster Kanal" title="Nächster Kanal" (pointerdown)="hold($event, 'CHANNEL_UP')" (pointerup)="stop()" (pointercancel)="stop()">
+            <wd-icon class="ch up" name="chevron" [size]="20" />
+          </button>
+          <span class="small muted">Kanal</span>
+          <button type="button" aria-label="Vorheriger Kanal" title="Vorheriger Kanal" (pointerdown)="hold($event, 'CHANNEL_DOWN')" (pointerup)="stop()" (pointercancel)="stop()">
+            <wd-icon class="ch down" name="chevron" [size]="20" />
+          </button>
+        </div>
+      </div>
+      <div class="apps">
+        @for (a of apps; track a.activity) {
+          <button type="button" class="app" [attr.aria-label]="a.name + ' starten'" [title]="a.name" (click)="launch(a.activity)">
+            @switch (a.logo) {
+              @case ('netflix') {
+                <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path class="nf-side" d="M6 2h4v20l-4-.4zM14 2h4v19.6l-4 .4z" /><path class="nf-bar" d="M6 2h4l8 19.6-4 .4z" /></svg>
+              }
+              @case ('youtube') {
+                <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect class="yt-box" x="1" y="5" width="22" height="14" rx="4.5" /><path class="yt-play" d="M10 8.8v6.4l5.6-3.2z" /></svg>
+              }
+            }
+            <span>{{ a.name }}</span>
+          </button>
+        }
+      </div>
+      </fieldset>
+    </div>
+  </div>
+</dialog>

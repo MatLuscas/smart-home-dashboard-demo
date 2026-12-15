@@ -1,0 +1,36 @@
+@if (lines().length) {
+  <div class="row-list">
+    @for (l of lines(); track l.key) {
+      <div>
+        @if (l.head) {
+          <p class="head muted small">{{ l.head }}</p>
+        }
+        @if (pickable()) {
+          <button type="button" class="line" (click)="pick.emit(l.entity)">
+            <span class="tone-icon" [class]="l.tone"><wd-icon [name]="l.icon" [size]="16" /></span>
+            <span class="text"
+              ><span class="what">{{ l.title }}</span>
+              @if (l.cause) {
+                <span class="muted small">{{ l.cause }}</span>
+              }
+            </span>
+            <span class="muted small num">{{ l.time }}</span>
+          </button>
+        } @else {
+          <div class="line">
+            <span class="tone-icon" [class]="l.tone"><wd-icon [name]="l.icon" [size]="16" /></span>
+            <span class="text"
+              ><span class="what">{{ l.state }}</span>
+              @if (l.cause) {
+                <span class="muted small">{{ l.cause }}</span>
+              }
+            </span>
+            <span class="muted small num">{{ l.time }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <p class="muted small">{{ loading() ? 'Lädt' : 'Nichts passiert' }}</p>
+}

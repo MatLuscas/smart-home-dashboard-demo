@@ -1,0 +1,123 @@
+<div class="grid">
+  <div class="stack">
+    <section class="card" aria-label="Internet">
+      <div class="card-title">
+        <wd-icon name="wifi" />
+        <h2>Internet</h2>
+        <span class="pill sm" [class.green]="online()" [class.red]="!online()">{{
+          online() ? 'online' : 'offline'
+        }}</span>
+      </div>
+      <div class="stats">
+        <div class="tile">
+          <span class="muted small">Download</span><span class="big num">{{ speed().down }}</span
+          ><span class="muted small">Mbit/s</span>
+        </div>
+        <div class="tile">
+          <span class="muted small">Upload</span><span class="big num">{{ speed().up }}</span
+          ><span class="muted small">Mbit/s</span>
+        </div>
+        <div class="tile">
+          <span class="muted small">Ping</span><span class="big num">{{ speed().ping }}</span
+          ><span class="muted small">ms</span>
+        </div>
+      </div>
+      <div class="action">
+        <span class="muted small grow">{{ testing() ? 'Misst …' : speed().when }}</span>
+        <button type="button" class="btn sm tint" [disabled]="testing()" (click)="runSpeedtest()">
+          Speedtest
+        </button>
+      </div>
+      <div class="row-list facts">
+        <div class="row">
+          <span class="grow muted">Aktuell</span
+          ><span class="num">↓ {{ now().down }} · ↑ {{ now().up }} Mbit/s</span>
+        </div>
+        <div class="row">
+          <span class="grow muted">Verbunden seit</span
+          ><span class="num">{{ connectedSince() }}</span>
+        </div>
+        <div class="row">
+          <span class="grow muted">Externe IP</span
+          ><span class="num">{{ ha.value(externalIp) }}</span>
+        </div>
+      </div>
+    </section>
+    <section class="card" aria-label="Server">
+      <div class="card-title">
+        <wd-icon name="system" />
+        <h2>Server</h2>
+      </div>
+      @for (b of server().bars; track b.label) {
+        <div class="usage">
+          <div class="usage-head">
+            <span>{{ b.label }}</span
+            ><span class="num">{{ b.level ?? '–' }} %</span>
+          </div>
+          <span class="bar"
+            ><span [class]="b.warn ? 'red' : 'green'" [style.--level.%]="b.level ?? 0"></span
+          ></span>
+          <span class="muted small">{{ b.text }}</span>
+        </div>
+      }
+      <div class="row-list facts">
+        <div class="row">
+          <span class="grow muted">Prozessor</span
+          ><span class="num"
+            >{{ server().cpu ?? '–' }} % · {{ server().temperature ?? '–' }} °C</span
+          >
+        </div>
+        <div class="row">
+          <span class="grow muted">Läuft seit</span><span class="num">{{ server().booted }}</span>
+        </div>
+        <div class="row">
+          <span class="grow muted">Letztes Backup</span
+          ><span class="num">{{ server().lastBackup }}</span>
+        </div>
+        <div class="row">
+          <span class="grow muted">Nächstes Backup</span
+          ><span class="num">{{ server().nextBackup }}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="card devices" aria-label="Geräte">
+    <div class="card-title">
+      <wd-icon name="list" />
+      <h2>Geräte</h2>
+      <span class="muted small num">{{ onlineCount() }} von {{ devices().length }} online</span>
+    </div>
+    <div class="row-list device-list">
+      @for (d of devices(); track d.id) {
+        <div class="row device" [class.off]="!d.online">
+          <span class="dot" [class.green]="d.online && !d.blocked" [class.red]="d.blocked"></span>
+          <span class="grow">
+            <span class="one">{{ d.name }}</span>
+            <span class="muted small one"
+              >{{ d.blocked ? 'Internet gesperrt · ' : '' }}{{ d.since }}</span
+            >
+          </span>
+          <span class="where muted small">
+            <span class="num">{{ d.ip }}</span>
+            <span>{{ d.kind }}</span>
+          </span>
+          @if (d.toggle) {
+            <button
+              type="button"
+              class="btn sm icon"
+              [class.warn]="d.blocked"
+              [attr.aria-pressed]="d.blocked"
+              [attr.aria-label]="d.blocked ? d.name + ' entsperren' : d.name + ' sperren'"
+              [attr.title]="
+                d.blocked ? 'Internet gesperrt, tippen zum Entsperren' : 'Internet sperren'
+              "
+              (click)="toggleBlock(d)"
+            >
+              <wd-icon name="lock" [size]="16" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>

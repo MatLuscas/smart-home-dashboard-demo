@@ -1,0 +1,343 @@
+@use 'shared';
+
+/* Restliche Hoehe unter der Kopfzeile fuellen, sonst waechst das Raster mit der Terminliste */
+:host {
+  flex: 1;
+  min-height: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(420px, 1fr) auto;
+  gap: 20px;
+  height: 100%;
+}
+.map {
+  grid-column: 1 / span 7;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+}
+.plan-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan-wrap wd-floorplan {
+  width: 100%;
+  height: 100%;
+}
+.narrow {
+  display: none !important;
+}
+.side {
+  grid-column: 8 / span 5;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.rooms {
+  grid-column: 1 / span 7;
+  grid-row: 2;
+  --wd-room-cols: 3;
+}
+.block {
+  display: block;
+}
+.b {
+  font-weight: 500;
+}
+.pill.sm {
+  height: 30px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.scene {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--wd-surface);
+  border: 1px solid var(--wd-surface);
+  font-weight: 500;
+  font-size: 14px;
+  text-align: left;
+}
+@media (hover: hover) {
+  .scene:hover {
+    border-color: var(--wd-line-strong);
+  }
+}
+.scene .ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--wd-surface-2);
+  color: var(--wd-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scene.kill {
+  background: var(--wd-red-bg);
+  border-color: var(--wd-red);
+  color: var(--wd-kill-fg);
+}
+.scene.kill .ico {
+  background: color-mix(in srgb, var(--wd-red) 16%, transparent);
+  color: var(--wd-kill-ico);
+}
+/* Fernseher an: oben antippbar fuer die Fernbedienung, darunter die Lichtwahl */
+.scene.tv {
+  gap: 10px;
+}
+.tv-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.scene.tv .ico {
+  background: var(--wd-blue-bg);
+  color: var(--wd-blue-fg);
+  flex: none;
+}
+.tv-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tv-name > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene.tv .seg {
+  width: 100%;
+}
+.scene.tv .seg button {
+  height: 30px;
+  /* Drei Knoepfe in einer halben Handybreite: nach Textlaenge statt gleich breit, sonst passt „Dunkel“ nicht */
+  flex: 1 1 auto;
+  padding: 0 4px;
+}
+/* Fernseher aus: neben „Alles aus“ steht, was gerade am meisten zaehlt */
+.lead {
+  min-width: 0;
+}
+.scene.kill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+}
+.weather {
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.sun {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.warning {
+  flex: none;
+  width: 100%;
+  padding: 4px 0 4px 12px;
+  border-left: 4px solid;
+}
+.warning b {
+  margin-right: 8px;
+}
+.warning p {
+  margin-top: 4px;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 150px;
+}
+.wicon {
+  color: var(--wd-weather);
+}
+.temp {
+  font-size: 48px;
+  font-weight: 300;
+  line-height: 1;
+}
+.days {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--wd-surface-2);
+}
+.events {
+  flex: 1 0 200px;
+  min-height: 200px;
+}
+.events.open {
+  flex: none;
+}
+/* Breit: wird die Spalte zu voll (Stunden beim Wetter aufgeklappt), scrollt sie in sich statt Karten zu quetschen */
+@media (min-width: 768px) {
+  .side {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .side > * {
+    flex-shrink: 0;
+  }
+}
+/* iPad quer: Raeume unter die Karte, rechte Spalte ueber die volle Hoehe, Auto-Hinweis weg */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'map side' 'rooms side';
+    gap: 16px;
+  }
+  .map {
+    grid-area: map;
+  }
+  .side {
+    grid-area: side;
+    gap: 16px;
+  }
+  .rooms {
+    grid-area: rooms;
+  }
+  /* Drei Raeume nebeneinander: zwei Reihen statt drei, die Karte darueber wird hoeher */
+  .rooms {
+    --wd-room-cols: 3;
+  }
+  .weather {
+    gap: 12px;
+    padding: 16px 16px;
+  }
+  .now {
+    min-width: 0;
+  }
+}
+/* iPad hochkant: alles auf einen Blick, Raeume unter Karte und Spalte */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas: 'map side' 'rooms rooms';
+  }
+  .rooms {
+    --wd-room-cols: 3;
+  }
+  .weather {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (max-width: 767px) {
+  :host {
+    flex: none;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .side {
+    display: contents;
+  }
+  .scenes {
+    order: 1;
+  }
+  .strip {
+    order: 1;
+  }
+  .rooms {
+    order: 2;
+  }
+  .map {
+    order: 3;
+  }
+  .weather {
+    order: 4;
+  }
+  .waste {
+    order: 5;
+  }
+  /* Am Handy so hoch wie die Termine, sonst ragt die Karte unter die Leiste */
+  .events {
+    order: 6;
+    flex: none;
+    min-height: 0;
+  }
+  .wide {
+    display: none !important;
+  }
+  .narrow {
+    display: block !important;
+  }
+  .plan-wrap {
+    height: auto;
+  }
+  .plan-wrap wd-floorplan {
+    height: auto;
+  }
+  .fit {
+    container-type: inline-size;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .wide {
+    display: none !important;
+  }
+  .narrow {
+    display: block !important;
+  }
+  .plan-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .plan-wrap wd-floorplan {
+    width: 100%;
+    height: auto;
+  }
+}
+@media (max-width: 480px) {
+  .weather {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

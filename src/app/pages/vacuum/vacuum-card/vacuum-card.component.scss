@@ -1,0 +1,72 @@
+@use 'shared';
+
+:host {
+  display: block;
+}
+.card-title {
+  flex-wrap: wrap;
+}
+.batt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pill.sm {
+  height: 28px;
+  font-size: 12px;
+  padding: 0 12px;
+}
+.modes {
+  margin-bottom: 16px;
+}
+.job {
+  margin: 0 2px 12px;
+  color: var(--wd-blue-fg);
+  font-weight: 500;
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.room {
+  display: block;
+  width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.act {
+  flex: 1;
+}
+.act.primary {
+  flex: 1.6;
+}
+.act.busy:disabled,
+.room:disabled.on {
+  opacity: 1;
+}
+.spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+button:focus-visible {
+  outline: 2px solid var(--wd-blue);
+  outline-offset: 2px;
+}

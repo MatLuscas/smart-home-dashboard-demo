@@ -1,0 +1,194 @@
+<div class="layout">
+  <div class="lists">
+    @for (g of groups(); track g.room) {
+      <section class="card" [attr.aria-label]="g.room">
+        <div class="card-title"><h2>{{ g.room }}</h2></div>
+        <div class="row-list">
+          @for (d of g.devices; track d.id) {
+            <button type="button" class="row" [class.on]="shown() === d.id" [attr.aria-pressed]="shown() === d.id" (click)="pick(d.id)">
+              <span class="ico"><wd-icon [name]="d.icon" [size]="16" /></span>
+              <span class="grow">{{ d.name }}<span class="muted small num block">{{ d.detail }}</span></span>
+              <b class="num">{{ d.value }}</b>
+            </button>
+          }
+          @if (g.lamps.length) {
+            <button type="button" class="row fold" [attr.aria-expanded]="lampsOpen().includes(g.room)" (click)="toggleLamps(g.room)">
+              <span class="ico"><wd-icon name="bulb" [size]="16" /></span>
+              <span class="grow">Lampen<span class="muted small num block">{{ g.learned }} gelernt</span></span>
+              <wd-icon name="chevron" [size]="16" class="chev" [class.open]="lampsOpen().includes(g.room)" />
+            </button>
+            @if (lampsOpen().includes(g.room)) {
+              @for (l of g.lamps; track l.id) {
+                <button type="button" class="row lamp" [class.on]="shown() === l.id" [attr.aria-pressed]="shown() === l.id" (click)="pick(l.id)">
+                  <span class="ico"><wd-icon [name]="l.icon" [size]="16" /></span>
+                  <span class="grow">{{ l.name }}<span class="muted small num block">{{ l.detail }}</span></span>
+                  <b class="num">{{ l.value }}</b>
+                </button>
+              }
+            }
+          }
+        </div>
+      </section>
+    }
+
+  <section class="card" aria-label="Freie Profile">
+    <div class="card-title">
+      <h2>Freie Profile</h2>
+      @if (ha.isAdmin()) {
+        <button type="button" class="btn sm outline" (click)="openProfile(null)"><wd-icon name="plus" [size]="16" />Profil</button>
+      }
+    </div>
+    <div class="row-list">
+      @for (f of free(); track f.id; let i = $index) {
+        <button type="button" class="row" [disabled]="!ha.isAdmin()" (click)="openProfile(i)">
+          <span class="ico"><wd-icon [name]="f.icon" [size]="16" /></span>
+          <span class="grow">{{ f.name }}<span class="muted small num block">{{ f.detail }}</span></span>
+          <wd-icon name="chevron" [size]="16" class="chev-r" />
+        </button>
+      }
+    </div>
+  </section>
+  </div>
+  @if (wide()) {
+    <section class="card detail" aria-label="Läufe">
+      @if (detail(); as d) {
+        <ng-container [ngTemplateOutlet]="runs" [ngTemplateOutletContext]="{ $implicit: d }" />
+      }
+    </section>
+  }
+</div>
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg class="runs-dlg" (click)="closeOnBackdrop($event)" (close)="sel.set(null)">
+  @if (!wide() && detail(); as d) {
+    <ng-container [ngTemplateOutlet]="runs" [ngTemplateOutletContext]="{ $implicit: d }" />
+  }
+</dialog>
+
+<ng-template #runs let-d>
+  <div class="card-title">
+    <h2>{{ d.name }}</h2>
+    @if (!wide()) {
+      <button type="button" class="btn sm icon" aria-label="Schließen" title="Schließen" (click)="sel.set(null)">
+        <wd-icon name="close" [size]="18" />
+      </button>
+    }
+  </div>
+  <div class="head">
+    <b class="num big">{{ d.value }}</b><span class="muted small num">{{ d.sub }}</span>
+  </div>
+  <div class="row-list">
+    @for (r of d.rows; track r.at) {
+      <div class="row">
+        <span class="grow"
+          >{{ r.when }}
+          @if (r.detail) {
+            <span class="muted small num block">{{ r.detail }}</span>
+          }
+        </span>
+        <b class="num">{{ r.value }}</b>
+        @if (ha.isAdmin()) {
+          <button type="button" class="btn sm icon" aria-label="Lauf entfernen" title="Entfernen" [disabled]="busy()" (click)="drop(d.id, r.at)">
+            <wd-icon name="trash" [size]="16" />
+          </button>
+        }
+      </div>
+    } @empty {
+      <div class="empty">Noch nichts gelernt</div>
+    }
+  </div>
+  @if (d.open.length) {
+    <h3 class="muted small sub">Nicht gelernt</h3>
+    <div class="row-list">
+      @for (r of d.open; track r.from) {
+        <div class="row">
+          <span class="grow"
+            >{{ r.when }}<span class="muted small num block">{{ r.detail }}</span></span
+          >
+          <button type="button" class="btn sm outline" [class.on]="look() === r.from" (click)="look.set(look() === r.from ? null : r.from)">
+            {{ look() === r.from ? 'Ausblenden' : 'Ansehen' }}
+          </button>
+        </div>
+        @if (look() === r.from && lookAt(); as v) {
+          <div class="look">
+            <div class="spark">
+              <svg [attr.viewBox]="'0 0 ' + v.W + ' ' + v.H" preserveAspectRatio="none" aria-hidden="true">
+                <path [attr.d]="v.area" class="area" />
+                <path [attr.d]="v.path" class="line" />
+              </svg>
+              <span class="level" [style.--y.%]="v.levelY"></span>
+            </div>
+            <div class="look-foot">
+              <span class="num">{{ v.values }}</span>
+              @if (ha.isAdmin()) {
+                <button type="button" class="btn sm tint" [disabled]="busy()" (click)="adopt(d.id, v.from, v.to)">Übernehmen</button>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+  }
+  @if (ha.isAdmin() && d.rows.length) {
+    <div class="actions">
+      <button type="button" class="btn outline" [disabled]="busy()" (click)="forget(d.id)">Zurücksetzen</button>
+    </div>
+  }
+</ng-template>
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #prof (click)="closeProfile($event)" (close)="editing.set(null)">
+  @if (editing(); as e) {
+    <form class="dialog-form" (submit)="$event.preventDefault(); saveProfile()">
+      <div class="dialog-head">
+        <h2>{{ e.index === null ? 'Neues Profil' : e.load.name }}</h2>
+        <button type="button" class="btn sm icon" aria-label="Schließen" title="Schließen" (click)="prof.close()">
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        <div class="name-row">
+          <button type="button" class="btn icon" aria-label="Symbol wechseln" title="Symbol wechseln" (click)="nextIcon()">
+            <wd-icon [name]="e.load.icon" [size]="18" />
+          </button>
+          <label class="grow"
+            ><span class="muted small">Name</span>
+            <input class="field" type="text" [value]="e.load.name" (change)="edit('name', val($event))"
+          /></label>
+        </div>
+        <label
+          ><span class="muted small">Raum</span>
+          <select class="field" (change)="edit('room', val($event))">
+            @for (r of rooms; track r) {
+              <option [value]="r" [selected]="r === e.load.room">{{ r }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><span class="muted small">Leistung W</span>
+          <input class="field num" type="text" inputmode="numeric" [value]="fmt(e.load.w)" (change)="edit('w', val($event))"
+        /></label>
+        <div class="pair">
+          <label
+            ><span class="muted small">Dauer min</span>
+            <input class="field num" type="text" inputmode="decimal" [value]="fmt(e.load.minMinutes)" (change)="edit('minMinutes', val($event))"
+          /></label>
+          <label
+            ><span class="muted small">bis min</span>
+            <input class="field num" type="text" inputmode="decimal" [value]="fmt(e.load.maxMinutes)" (change)="edit('maxMinutes', val($event))"
+          /></label>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        @if (e.index !== null) {
+          <button type="button" class="btn warn start" aria-label="Löschen" [disabled]="busy()" (click)="deleteProfile()">
+            <wd-icon name="trash" [size]="18" /><span class="wide-only">Löschen</span>
+          </button>
+        }
+        <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="busy() || !e.load.name">
+          <wd-icon name="check" [size]="18" /><span class="wide-only">Speichern</span>
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

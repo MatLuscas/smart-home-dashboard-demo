@@ -1,0 +1,137 @@
+<div class="shell">
+  <nav class="rail" aria-label="Bereiche">
+    @for (n of nav; track n.id) {
+      <button
+        type="button"
+        class="nav"
+        [class.active]="view() === n.id"
+        [attr.aria-current]="view() === n.id ? 'page' : null"
+        (click)="view.set(n.id)"
+      >
+        <wd-icon [name]="n.icon" [size]="22" /><span>{{ n.label }}</span>
+      </button>
+    }
+  </nav>
+
+  @if (xmas()) {
+    <wd-xmas-deco part="snow" />
+  }
+  <main>
+    <header [class.hidden]="!ready()">
+      <div class="titles">
+        <h1>
+          @if (xmas()) {
+            <svg class="hat" viewBox="0 0 34 28" aria-hidden="true">
+              <path class="hat-red" d="M4 21 C7 10 15 3 25 5 C28 9 30 14 31 17 L27 18 C25 13 22 10 19 11 C14 13 11 17 10 21 Z" />
+              <rect class="hat-fur" x="2" y="19" width="16" height="6" rx="3" />
+              <circle class="hat-fur" cx="30" cy="19" r="3.5" />
+            </svg>
+          }
+          {{ title() }}
+        </h1>
+        <span class="muted">{{ dateLine() }}</span>
+      </div>
+      <div class="chips">
+        @for (c of status.chips(); track c.id) {
+          @if (c.done; as done) {
+            <button
+              type="button"
+              class="pill"
+              [class]="c.style ?? ''"
+              [attr.aria-label]="done.label"
+              [title]="done.label"
+              (click)="done.run()"
+            >
+              @if (c.icon; as icon) {
+                <wd-icon [name]="icon" [size]="18" />
+              }
+              {{ c.text }}
+              <wd-icon name="check" [size]="16" />
+            </button>
+          } @else if (c.go; as jump) {
+            <button type="button" class="pill" [class]="c.style ?? ''" (click)="go(jump)">
+              @if (c.icon; as icon) {
+                <wd-icon [name]="icon" [size]="18" />
+              } @else {
+                <span class="dot"></span>
+              }
+              {{ c.text }}
+            </button>
+          } @else {
+            <span class="pill" [class]="c.style ?? ''">
+              @if (c.icon; as icon) {
+                <wd-icon [name]="icon" [size]="18" />
+              } @else {
+                <span class="dot"></span>
+              }
+              {{ c.text }}
+            </span>
+          }
+        }
+      </div>
+      @if (view() === 'household') {
+        <wd-find-phone />
+      }
+      <button
+        type="button"
+        class="btn sm icon gear"
+        [class.on]="view() === 'settings'"
+        aria-label="Einstellungen"
+        (click)="view.set(view() === 'settings' ? 'overview' : 'settings')"
+      >
+        <wd-icon name="gear" [size]="20" />
+      </button>
+    </header>
+
+    @if (!ready() && (disconnected() || ha.configMissing())) {
+      <p class="unavailable">
+        {{
+          disconnected()
+            ? 'Keine Verbindung zu Home Assistant'
+            : 'Konfiguration fehlt in Home Assistant'
+        }}
+      </p>
+    }
+    @if (ready()) {
+      @switch (view()) {
+        @case ('overview') {
+          <wd-overview />
+        }
+        @case ('rooms') {
+          <wd-rooms />
+        }
+        @case ('vacuum') {
+          <wd-vacuum />
+        }
+        @case ('energy') {
+          <wd-energy />
+        }
+        @case ('household') {
+          <wd-household />
+        }
+        @case ('settings') {
+          <wd-settings />
+        }
+      }
+    }
+  </main>
+  @if (xmas()) {
+    <wd-xmas-deco part="garland" />
+    <wd-xmas-deco part="ground" />
+  }
+  <wd-toast />
+  <wd-tv-remote />
+
+  <nav class="tabs" aria-label="Bereiche">
+    @for (n of nav; track n.id) {
+      <button
+        type="button"
+        [class.active]="view() === n.id"
+        [attr.aria-current]="view() === n.id ? 'page' : null"
+        (click)="view.set(n.id)"
+      >
+        <wd-icon [name]="n.icon" [size]="22" /><span>{{ n.label }}</span>
+      </button>
+    }
+  </nav>
+</div>

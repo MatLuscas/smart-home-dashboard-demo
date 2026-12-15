@@ -1,0 +1,226 @@
+<div class="plan" [class.landscape]="landscape()" [class.balcony]="balcony()">
+  <img [src]="image()" alt="Grundriss der Wohnung von oben" />
+  @if (christmas(); as xmas) {
+    <img [src]="xmas" alt="" />
+  }
+  @if (batteries()) {
+    @for (b of batterySpots(); track b.id) {
+      <button
+        type="button"
+        class="battery"
+        [class.low]="b.low"
+        [class.sel]="selectedBattery() === b.id"
+        [style.--x]="b.left"
+        [style.--y]="b.top"
+        [attr.aria-label]="b.name + ', ' + b.label"
+        [attr.aria-pressed]="selectedBattery() === b.id"
+        (click)="pickBattery.emit(b.id)"
+      >
+        <wd-ring class="ring" [value]="b.level" [tone]="b.low ? 'red' : 'green'"
+          ><wd-icon [name]="b.icon" [size]="15" [stroke]="2.2"
+        /></wd-ring>
+        @if (selectedBattery() === b.id) {
+          <span class="tag">{{ b.name }}</span>
+        }
+      </button>
+    }
+  } @else if (!vacuumMode()) {
+    <svg class="light" [attr.viewBox]="viewBox()" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        @for (p of pools(); track p.id) {
+          <radialGradient [attr.id]="p.glow" [style.--glow]="p.color">
+            <stop offset="0" class="glow-core" />
+            <stop offset=".5" class="glow-mid" />
+            <stop offset="1" class="glow-edge" />
+          </radialGradient>
+          <clipPath [attr.id]="p.id"><polygon [attr.points]="p.room" /></clipPath>
+        }
+      </defs>
+      @for (t of roomTints(); track t.room) {
+        <polygon
+          class="tint"
+          [attr.points]="t.room"
+          [attr.opacity]="t.opacity"
+          [style.--glow]="t.color"
+        />
+      }
+      @for (p of pools(); track p.id) {
+        <circle
+          [attr.cx]="p.cx"
+          [attr.cy]="p.cy"
+          [attr.r]="p.r"
+          [attr.opacity]="p.opacity"
+          [attr.fill]="'url(#' + p.glow + ')'"
+          [attr.clip-path]="'url(#' + p.id + ')'"
+        />
+      }
+    </svg>
+    @for (lamp of lamps(); track lamp.entity) {
+      <button
+        type="button"
+        class="lamp"
+        [class.on]="lamp.on"
+        [class.off]="!lamp.available"
+        [style.--lamp]="lamp.on ? lamp.color : null"
+        [style.--x]="lamp.left"
+        [style.--y]="lamp.top"
+        [attr.aria-label]="lamp.label + (lamp.on ? ' ausschalten' : ' einschalten')"
+        [attr.aria-pressed]="lamp.on"
+        (pointerdown)="pressStart(lamp.entity)"
+        (pointerup)="pressEnd()"
+        (pointerleave)="pressEnd()"
+        (pointercancel)="pressEnd()"
+        (click)="lampTap(lamp.entity)"
+        (contextmenu)="lampMenu($event, lamp.entity)"
+      >
+        <wd-icon [name]="lamp.icon" [size]="15" [stroke]="2.3" />
+      </button>
+    }
+    <button
+      type="button"
+      class="lamp cover"
+      [class.arm]="coverOpen()"
+      [style.--x]="cover().left"
+      [style.--y]="cover().top"
+      [attr.aria-label]="cover().label + ': ' + cover().text"
+      [attr.aria-expanded]="coverOpen()"
+      (click)="coverOpen.set(!coverOpen())"
+    >
+      <wd-icon name="blinds" [size]="15" />
+    </button>
+    @if (coverOpen()) {
+      <div
+        class="coverpop"
+        role="group"
+        [attr.aria-label]="cover().label"
+        [style.--y]="cover().top"
+        [style.--x]="cover().left"
+      >
+        <span class="ctitle">{{ cover().label }} · {{ cover().text }}</span>
+        <div class="cbtns">
+          <button type="button" (click)="coverCall('open_cover')" aria-label="Hochfahren">
+            ▲ Auf
+          </button>
+          <button type="button" (click)="coverCall('stop_cover')" aria-label="Anhalten">
+            ■ Stopp
+          </button>
+          <button type="button" (click)="coverCall('close_cover')" aria-label="Runterfahren">
+            ▼ Zu
+          </button>
+        </div>
+        @if (cover().position !== undefined) {
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            [value]="cover().position"
+            aria-label="Position in Prozent offen"
+            (change)="coverTo($any($event.target).value)"
+          />
+          <div class="clegend" aria-hidden="true">
+            <span>Zu</span><b>{{ cover().position }} % offen</b><span>Offen</span>
+          </div>
+        }
+      </div>
+    }
+    @if (tv(); as t) {
+      <button
+        type="button"
+        class="lamp tv"
+        [class.on]="t.on"
+        [style.--x]="t.left"
+        [style.--y]="t.top"
+        [attr.aria-label]="t.label"
+        [attr.title]="t.label"
+        (click)="remote().open()"
+      >
+        <wd-icon name="tv" [size]="15" [stroke]="2.3" />
+      </button>
+    }
+    @if (lock(); as l) {
+      <button
+        type="button"
+        class="lamp door"
+        [class.locked]="l.locked"
+        [class.arm]="armed()"
+        [disabled]="l.busy"
+        [style.--x]="l.left"
+        [style.--y]="l.top"
+        [attr.aria-label]="l.label"
+        [attr.title]="l.label"
+        (click)="lockTap(l.locked)"
+      >
+        <wd-icon name="lock" [size]="15" [stroke]="2.3" />
+      </button>
+      @if (armed()) {
+        <span class="lockhint" [style.--x]="l.left" [style.--y]="l.top"
+          >Noch einmal tippen zum Aufschließen</span
+        >
+      }
+    }
+    @for (s of activeSensors(); track s.entity) {
+      <span
+        class="sensor"
+        [class.open]="s.kind === 'open'"
+        [style.--x]="s.left"
+        [style.--y]="s.top"
+        [attr.title]="s.label"
+      >
+        <wd-icon [name]="s.icon ?? (s.kind === 'open' ? 'door' : 'motion')" [size]="13" />
+      </span>
+    }
+  } @else {
+    <svg
+      class="zones"
+      [class.locked]="vacuum.active()"
+      [attr.viewBox]="viewBox()"
+      preserveAspectRatio="none"
+      aria-label="Räume für Robi"
+    >
+      @for (z of noGo(); track z.id) {
+        <polygon class="nogo" [attr.points]="z.points"><title>Sperrzone</title></polygon>
+      }
+      @if (vacuum.showPath()) {
+        <g class="mop">
+          @for (t of trace(); track $index) {
+            @if (!t.dry) {
+              <polyline [attr.points]="t.points" />
+            }
+          }
+        </g>
+        @for (t of trace(); track $index) {
+          <polyline class="trace" [class.dry]="t.dry" [attr.points]="t.points" />
+        }
+      }
+      @for (z of zones(); track z.id) {
+        <polygon
+          [attr.points]="z.points"
+          [class.sel]="z.selected"
+          [class.job]="z.job"
+          [class.here]="z.here"
+          (click)="!vacuum.active() && vacuum.toggleRoom(z.id)"
+        >
+          <title>{{ z.name }}</title>
+        </polygon>
+      }
+    </svg>
+  }
+  @if (!batteries() && robot(); as r) {
+    <button
+      type="button"
+      class="robot"
+      [class.active]="r.active"
+      [class.error]="r.error"
+      [style.--x]="r.left"
+      [style.--y]="r.top"
+      [attr.aria-label]="r.label"
+      [attr.title]="r.label"
+      (click)="vacuumMode() || openRooms()"
+    >
+      <wd-icon name="robot" [size]="16" [stroke]="2.2" />
+    </button>
+  }
+</div>
+<wd-device-dialog />
+<wd-tv-remote />

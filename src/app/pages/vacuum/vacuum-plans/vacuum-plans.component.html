@@ -1,0 +1,227 @@
+@if (available()) {
+  <section class="card" aria-label="Pläne">
+    <div class="card-title">
+      <button
+        type="button"
+        class="title"
+        [attr.aria-expanded]="showInfo()"
+        (click)="showInfo.set(!showInfo())"
+      >
+        <wd-icon name="calendar" />
+        <h2>Pläne</h2>
+        <wd-icon name="info" [size]="14" class="hint" />
+      </button>
+      @if (freeSlot(); as slot) {
+        <button
+          type="button"
+          class="btn sm icon tint"
+          aria-label="Plan anlegen"
+          (click)="add(slot)"
+        >
+          <wd-icon name="plus" [size]="18" />
+        </button>
+      }
+    </div>
+    @if (showInfo()) {
+      <dl class="info small">
+        <dt>Start</dt>
+        <dd>
+          Einmal am Tag zwischen frühestem und spätestem Start, sobald ihr seit 10 Minuten beide weg
+          seid.
+        </dd>
+        <dt>Jemand zu Hause</dt>
+        <dd>Wartet. Ist der Schalter an, fährt er ab der eingestellten Uhrzeit trotzdem.</dd>
+        <dt>Jemand kommt heim</dt>
+        <dd>
+          Fährt zur Station und macht weiter, sobald ihr wieder weg seid oder diese Uhrzeit erreicht
+          ist.
+        </dd>
+        <dt>Spätester Start</dt>
+        <dd>
+          Danach startet er an dem Tag nicht mehr. Konnte er nach einer Unterbrechung nicht
+          weitermachen, endet die Fahrt.
+        </dd>
+      </dl>
+    }
+    <div class="row-list">
+      @for (p of plans(); track p.entity) {
+        <div class="row">
+          <button type="button" class="what" (click)="open(p.entity, p.plan)">
+            <b class="num">{{ p.title }}</b>
+            <span class="muted small"
+              >{{ p.detail }}{{ p.ranToday ? ' · heute gestartet' : '' }}</span
+            >
+          </button>
+          <button
+            type="button"
+            class="switch"
+            [class.on]="p.plan.on"
+            [attr.aria-pressed]="p.plan.on"
+            [attr.aria-label]="'Plan ' + p.title"
+            (click)="flip(p.entity, p.plan)"
+          ></button>
+        </div>
+      } @empty {
+        <p class="muted small">Kein Plan</p>
+      }
+    </div>
+  </section>
+}
+
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
+<dialog #dlg (click)="closeOnBackdrop($event)" (cancel)="edit.set(null)">
+  @if (edit(); as e) {
+    <form class="dialog-form" (submit)="$event.preventDefault(); save()">
+      <div class="dialog-head">
+        <h2 tabindex="-1" autofocus>{{ e.existing ? 'Plan bearbeiten' : 'Neuer Plan' }}</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body form">
+        <div class="plan-fields">
+          <div class="plan-col">
+            <fieldset>
+              <legend class="muted small">Tage</legend>
+              <div class="chips days">
+                @for (d of week; track d.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.on]="e.plan.days.includes(d.id)"
+                    [attr.aria-pressed]="e.plan.days.includes(d.id)"
+                    (click)="toggleDay(d.id)"
+                  >
+                    {{ d.name }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+
+            <div class="times">
+              <label
+                ><span class="muted small">Frühester Start</span>
+                <input type="time" [value]="e.plan.from" (change)="patch({ from: value($event) })"
+              /></label>
+              <label
+                ><span class="muted small">Spätester Start</span>
+                <input type="time" [value]="e.plan.to" (change)="patch({ to: value($event) })"
+              /></label>
+            </div>
+
+            <div class="row force">
+              <span class="grow small">Auch wenn jemand da ist, ab</span>
+              <input
+                type="time"
+                aria-label="Uhrzeit, ab der er auch fährt, wenn jemand da ist"
+                [value]="e.plan.forceFrom"
+                [disabled]="!e.plan.force"
+                (change)="patch({ forceFrom: value($event) })"
+              />
+              <button
+                type="button"
+                class="switch"
+                [class.on]="e.plan.force"
+                [attr.aria-pressed]="e.plan.force"
+                aria-label="Auch fahren, wenn jemand da ist"
+                (click)="patch({ force: !e.plan.force })"
+              ></button>
+            </div>
+          </div>
+          <div class="plan-col">
+            <fieldset>
+              <legend class="muted small">Räume</legend>
+              <div class="chips rooms">
+                @for (r of rooms; track r.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.on]="e.rooms.includes(r.id)"
+                    [attr.aria-pressed]="e.rooms.includes(r.id)"
+                    (click)="toggleRoom(r.id)"
+                  >
+                    {{ r.name }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+
+            <details class="more">
+              <summary>
+                <span class="muted small grow">Reinigung</span>
+                <span class="small">{{ cleaning(e.plan) }}</span>
+                <wd-icon name="chevron" [size]="16" class="chev" />
+              </summary>
+              <div class="more-fields">
+                <fieldset>
+                  <legend class="muted small">Reinigung</legend>
+                  <div class="seg">
+                    @for (m of modes; track m.value) {
+                      <button
+                        type="button"
+                        [class.on]="e.plan.mode === m.value"
+                        (click)="patch({ mode: m.value })"
+                      >
+                        {{ m.label }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend class="muted small">Saugkraft</legend>
+                  <div class="seg">
+                    @for (o of fanModes; track o[0]) {
+                      <button
+                        type="button"
+                        [class.on]="e.plan.fan === o[0]"
+                        (click)="patch({ fan: o[0] })"
+                      >
+                        {{ o[1] }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend class="muted small">Wassermenge</legend>
+                  <div class="seg">
+                    @for (o of waterModes; track o[0]) {
+                      <button
+                        type="button"
+                        [class.on]="e.plan.water === o[0]"
+                        (click)="patch({ water: o[0] })"
+                      >
+                        {{ o[1] }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        @if (error(); as message) {
+          <p class="small problem">{{ message }}</p>
+        }
+      </div>
+      <div class="dialog-actions">
+        @if (e.existing) {
+          <button type="button" class="btn warn start" aria-label="Löschen" (click)="remove()">
+            <wd-icon name="trash" [size]="18" /><span class="wide-only">Löschen</span>
+          </button>
+        }
+        <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="!!error()">
+          <wd-icon name="check" [size]="18" /><span class="wide-only">Speichern</span>
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

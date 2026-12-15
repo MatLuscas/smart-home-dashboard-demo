@@ -1,0 +1,769 @@
+@use 'shared';
+
+/* Die Karten stehen direkt im Raster der Energie-Seite: Strom vorn, die Hochrechnung hinter den Autos */
+:host {
+  display: contents;
+}
+.chart-card {
+  order: 1;
+}
+.loads-card {
+  order: 2;
+}
+.year,
+.price-card {
+  order: 3;
+  align-self: start;
+}
+.price-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 24px;
+}
+.hours.price-bars {
+  height: 72px;
+}
+@media (min-width: 768px) {
+  .year {
+    align-self: start;
+    max-height: 100%;
+  }
+}
+.now {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.now > b {
+  font-size: 56px;
+  line-height: 1;
+}
+.summary {
+  display: grid;
+  gap: 16px;
+  align-items: end;
+}
+/* Breit: links die Zahlen untereinander, rechts der Verlauf ueber den Rest der Breite */
+@media (min-width: 768px) {
+  .body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 32px;
+    align-items: stretch;
+  }
+  .summary {
+    align-items: start;
+    align-content: start;
+  }
+  .body .now > b {
+    font-size: 64px;
+  }
+  .body .stats {
+    grid-template-columns: max-content;
+    gap: 16px;
+  }
+  .body .stats .lead b {
+    font-size: 26px;
+  }
+  /* Der Verlauf fuellt die ganze Hoehe neben den Zahlen */
+  .viz {
+    display: flex;
+    flex-direction: column;
+  }
+  .viz figure {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0;
+  }
+  .viz .hour-head {
+    margin-top: 0;
+  }
+  figcaption .muted {
+    font-size: 15px;
+  }
+  .y {
+    font-size: 13px;
+  }
+}
+.viz {
+  min-width: 0;
+}
+.now .unit {
+  font-size: 18px;
+  font-weight: 500;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 8px 40px;
+  justify-content: start;
+}
+@media (max-width: 479px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Mittelbreit: die Zahlen rechts neben der Leistung statt darunter */
+@media (min-width: 560px) and (max-width: 767px) {
+  .summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 32px;
+  }
+  .stats {
+    justify-content: end;
+    gap: 8px 32px;
+  }
+}
+.stats .amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+}
+.stats .lead .amount {
+  display: block;
+}
+.stats .lead .amount > span {
+  display: block;
+}
+.stats .lead b {
+  font-size: 22px;
+}
+.stats .less {
+  color: var(--wd-green-fg);
+}
+.stats .more {
+  color: var(--wd-red-fg);
+}
+.stats .minor b {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wd-muted);
+}
+.period-sum {
+  margin: 8px 0 0;
+}
+/* Ausschnitt und Zeitraum stehen zusammen in der Titelzeile; am Handy rutscht der Ausschnitt in eine eigene Zeile */
+.card-title .ranges {
+  flex: 0 1 260px;
+}
+.card-title .spans {
+  flex: 0 1 200px;
+  margin-right: 8px;
+}
+.card-title .seg button {
+  height: 30px;
+}
+/* Tagesverlauf, aufgebaut wie im Klima-Dialog */
+figure {
+  margin: 16px 0 0;
+}
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+/* Balken der Aufteilung zwischen Titel und Liste: jeder Teil waehlt sein Geraet, die anderen treten dann zurueck */
+.load-bar {
+  height: 26px;
+  border-radius: 8px;
+  margin: 4px 0 8px;
+}
+.load-bar > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w, 0%);
+  min-width: 2px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.load-bar.dim > button:not(.on) {
+  opacity: 0.35;
+}
+/* Geraete: Sortierung und Zuordnen in der Titelzeile */
+.card-title .order {
+  flex: 0 1 200px;
+}
+/* Was gerade laeuft, ist blau markiert */
+.load.live .ico {
+  background: var(--wd-blue-bg);
+  color: var(--wd-blue-fg);
+}
+.load .pill {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+@media (max-width: 480px) {
+  .card-title {
+    flex-wrap: wrap;
+  }
+  .card-title .ranges {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .card-title .spans {
+    order: 3;
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
+}
+.plot {
+  display: flex;
+  gap: 8px;
+  height: 140px;
+}
+.y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  min-width: 44px;
+}
+.area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  touch-action: pan-y;
+  user-select: none;
+}
+svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.grid {
+  stroke: var(--wd-surface-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.range {
+  fill: color-mix(in srgb, var(--wd-blue) 18%, transparent);
+}
+.dev {
+  fill: color-mix(in srgb, var(--wd-blue) 32%, transparent);
+}
+.dev.on {
+  fill: color-mix(in srgb, var(--wd-blue) 55%, transparent);
+}
+.line {
+  fill: none;
+  stroke: var(--wd-blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: var(--wd-surface-3);
+  pointer-events: none;
+}
+/* Wann ein Geraet lief: blau hinterlegt mit seinem Symbol, das gewaehlte kraeftiger; die Flaeche unter der Linie faerbt .dev */
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--w);
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+  background: color-mix(in srgb, var(--wd-blue) 10%, transparent);
+  color: var(--wd-blue-fg);
+  overflow: hidden;
+  pointer-events: none;
+}
+.band.on {
+  background: var(--wd-blue-bg);
+}
+/* Die drei groessten Geraete in ihrer Farbe aus dem Balken der Geraete-Karte */
+.band[class*='tone-'] {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: color-mix(in srgb, var(--tone) 55%, var(--wd-text));
+}
+.band.on[class*='tone-'] {
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+}
+.dev[class*='tone-'] {
+  fill: color-mix(in srgb, var(--tone) 40%, transparent);
+}
+.dev.on[class*='tone-'] {
+  fill: color-mix(in srgb, var(--tone) 60%, transparent);
+}
+/* Noch nicht sicher zugeordnet: schraeg gestreift statt flach, mit allen moeglichen Symbolen */
+.band.maybe {
+  gap: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--wd-blue) 16%, transparent) 0 2px,
+    transparent 2px 6px
+  );
+}
+.base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--y);
+  border-top: 1.5px dashed var(--wd-muted);
+  pointer-events: none;
+}
+.cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: var(--wd-muted);
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--wd-blue);
+  box-shadow: 0 0 0 2px var(--wd-surface);
+  pointer-events: none;
+}
+.tip {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--wd-surface-2);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tip.flip {
+  transform: translateX(calc(-100% - 16px));
+}
+.tip-ico {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 2px;
+}
+.x {
+  position: relative;
+  height: 20px;
+  margin: 4px 0 0;
+}
+.x-label {
+  position: absolute;
+  left: var(--x);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* Aufteilung von heute, ein Posten je Zeile; antippen markiert ihn im Verlauf */
+.loads {
+  margin-top: 12px;
+}
+.load {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.load.on {
+  background: var(--wd-blue-bg);
+}
+.load .ico {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--wd-surface-2);
+  color: var(--wd-muted);
+}
+.load.on .ico {
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+}
+.load .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.load .num {
+  white-space: nowrap;
+}
+.load .block {
+  display: block;
+}
+.load.pending {
+  cursor: default;
+}
+.load .block.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.load.pending .ico {
+  background: var(--wd-blue-bg);
+  color: var(--wd-blue-fg);
+}
+.load .val {
+  text-align: right;
+}
+.load .val .block {
+  display: block;
+}
+.load .cost {
+  min-width: 52px;
+  text-align: right;
+}
+@media (max-width: 480px) {
+  .load {
+    gap: 8px;
+  }
+}
+/* Woche, Monat und Jahr: ein Balken je Tag oder Monat */
+.hour-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+  margin-top: 16px;
+}
+.hours {
+  height: 120px;
+  margin-top: 6px;
+}
+/* Breit nicht ueber die ganze Breite gezogen: jeder Balken hoechstens 48 px, gleichmaessig verteilt */
+.hours,
+.axis-days {
+  justify-content: space-around;
+}
+.hours > :not(.col-sep),
+.axis-days > :not(.col-sep) {
+  max-width: 48px;
+}
+.hour {
+  padding: 0;
+  border: 0;
+}
+.hour:disabled {
+  cursor: default;
+}
+.axis-days {
+  margin-top: 6px;
+}
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+dialog {
+  width: min(360px, calc(100vw - 24px));
+}
+.tariff {
+  display: grid;
+  gap: 8px;
+}
+.tariff + .tariff {
+  padding-top: 12px;
+  border-top: 1px solid var(--wd-line);
+}
+.tariff-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tariff-head .grow {
+  flex: 1;
+  min-width: 0;
+}
+.tariff-head h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wd-muted);
+}
+.tariff-fields {
+  display: grid;
+  gap: 12px;
+}
+.add-tariff {
+  justify-self: start;
+}
+/* Laeufe zuordnen: Liste, oder ein Lauf mit seinem Verlauf, Von und Bis und den Geraeten */
+dialog.marks {
+  width: min(460px, calc(100vw - 24px));
+}
+.dialog-head .grow {
+  flex: 1;
+  min-width: 0;
+}
+.mark-open {
+  width: 26px;
+  height: 26px;
+}
+.mark-body {
+  padding: 0 16px 16px;
+}
+.mark-plot {
+  height: 110px;
+}
+.mark-area {
+  touch-action: none;
+  cursor: col-resize;
+}
+.mark-axis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0 52px;
+}
+.mark-axis .grow {
+  flex: 1;
+}
+.mark-sum {
+  margin-top: 4px;
+}
+.mark-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.mark-time {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mark-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mark-step .field {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  text-align: center;
+}
+/* Geraet als Auswahlfeld unter Von und Bis */
+.mark-load {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+/* Breit: Verlauf oben ueber die ganze Breite, darunter die Geraete und die Hochrechnung, jede Karte scrollt fuer sich */
+@media (min-width: 768px) {
+  .chart-card {
+    grid-area: chart;
+  }
+  .loads-card {
+    grid-area: loads;
+  }
+  .price-card {
+    grid-area: price;
+  }
+  .year {
+    grid-area: year;
+  }
+  .plot {
+    flex: 1;
+    height: auto;
+    min-height: 160px;
+  }
+  .loads-card,
+  .year {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .hours {
+    flex: 1;
+    height: auto;
+    min-height: 160px;
+  }
+  /* Geraete in zwei Spalten, jede scrollt fuer sich; ist die Karte zu schmal, stehen sie untereinander und teilen sich die Hoehe */
+  .loads-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .loads {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    column-gap: 32px;
+  }
+  .load-col {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Passt nur eine Spalte (zwei brauchen 2 x 300 px und den Abstand), wird es eine Liste, die als Ganzes scrollt: sonst
+     bekaeme jede Spalte bei wenig Hoehe nur ein paar Zeilen, und der Rand der ersten schnitte eine Zeile mitten durch */
+  .loads-card {
+    container-type: inline-size;
+  }
+  @container (max-width: 671px) {
+    .loads {
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .load-col {
+      overflow: visible;
+    }
+    .load-col + .load-col {
+      border-top: 1px solid var(--wd-line);
+    }
+  }
+}
+/* Licht und Rollladen aufgeklappt: je Raum eine Zeile, eingerueckt unter dem Posten. Breit immer offen in ihrer Spalte,
+   am Handy erst nach Antippen */
+@media (max-width: 767px) {
+  .rooms:not(.open) {
+    display: none;
+  }
+}
+.rooms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 4px 10px 44px;
+}
+.room-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.room-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.room-row .block {
+  display: block;
+}
+.room-row .cost {
+  min-width: 52px;
+  text-align: right;
+}
+
+/* Am Handy heftet die Strom-Kachel oben an, solange die Geraete darunter durchlaufen, und wird dabei klein: ohne Auswahl,
+   nur Leistung jetzt, heute und der Verlauf (weiter mit Hovern). Breit bleibt alles, wie es ist */
+.pin {
+  display: contents;
+}
+.pin-mark {
+  display: none;
+}
+@media (max-width: 767px) {
+  .pin {
+    grid-column: 1 / -1;
+    order: 1;
+    display: grid;
+    gap: 20px;
+  }
+  .pin-mark {
+    display: block;
+    height: 0;
+    margin-bottom: -20px;
+  }
+  /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante; was darunter
+     durchlaeuft, verdeckt ein Schatten in der Farbe der Seite */
+  .chart-card {
+    position: sticky;
+    top: -16px;
+    z-index: 3;
+    box-shadow: 0 -30px 0 6px var(--wd-bg);
+    transition: padding 0.25s ease;
+  }
+  .chart-card > .card-title {
+    max-height: 90px;
+    transition:
+      max-height 0.25s ease,
+      opacity 0.2s ease,
+      margin 0.25s ease;
+  }
+  .chart-card .now > b {
+    transition: font-size 0.25s ease;
+  }
+  .chart-card .plot {
+    transition: height 0.25s ease;
+  }
+  .chart-card figure {
+    transition: margin 0.25s ease;
+  }
+  .chart-card.compact {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .chart-card.compact > .card-title {
+    max-height: 0;
+    margin-bottom: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .compact .summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .compact .now > b {
+    font-size: 34px;
+  }
+  .compact .stats {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: end;
+    text-align: right;
+  }
+  .compact .stat.lead {
+    display: none;
+  }
+  .compact .stat > .note {
+    display: none;
+  }
+  .compact figure {
+    margin-top: 8px;
+  }
+  .compact .plot {
+    height: 84px;
+  }
+}

@@ -1,0 +1,135 @@
+@use 'shared';
+
+// Eigene Spalten statt CSS-Spalten: Safari zerschneidet Karten dort
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Die Seite passt auf den Bildschirm wie im Haushalt, die Spalten scrollen in sich */
+@media (min-width: 701px) {
+  :host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+  .grid {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    height: 100%;
+  }
+  .stack {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .device-list {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.card-title wd-icon {
+  color: var(--wd-muted);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.stats .tile {
+  gap: 2px;
+}
+.big {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.facts {
+  margin-top: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.one {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill.sm {
+  height: 28px;
+  font-size: 12px;
+  padding: 0 12px;
+}
+.devices {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.device-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px) {
+  .device-list {
+    max-height: 60vh;
+  }
+}
+.device {
+  gap: 10px;
+}
+.device.off {
+  opacity: 0.55;
+}
+.device .dot {
+  background: var(--wd-surface-3);
+}
+.device .dot.green {
+  background: var(--wd-green);
+}
+.device .dot.red {
+  background: var(--wd-red);
+}
+.where {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.usage-head {
+  display: flex;
+  justify-content: space-between;
+}

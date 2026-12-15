@@ -1,0 +1,56 @@
+@use 'shared';
+
+:host(.hidden) {
+  display: none;
+}
+.card-title wd-icon {
+  color: var(--wd-muted);
+}
+.card-title h2 {
+  flex: 1;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cover {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.one {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.next wd-icon {
+  transform: scaleX(-1);
+}
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.volume input {
+  flex: 1;
+  accent-color: var(--wd-blue);
+}
+select {
+  width: 100%;
+  margin-top: 12px;
+}

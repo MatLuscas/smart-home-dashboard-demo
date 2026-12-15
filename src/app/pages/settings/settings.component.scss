@@ -1,0 +1,27 @@
+@use 'shared';
+
+.sections {
+  margin-bottom: 20px;
+  max-width: 620px;
+}
+/* Fuenf Bereiche passen am Handy nur knapp: Knoepfe so breit wie ihr Text, etwas kleiner */
+@media (max-width: 700px) {
+  .sections {
+    max-width: none;
+  }
+  .sections button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
+/* Breit passt jeder Bereich auf den Bildschirm, zu langer Inhalt scrollt in seiner Karte oder Spalte */
+@media (min-width: 701px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+}

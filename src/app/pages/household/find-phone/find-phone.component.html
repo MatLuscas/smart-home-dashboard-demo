@@ -1,0 +1,14 @@
+@for (p of phones(); track p.name) {
+  <button
+    type="button"
+    class="btn sm outline"
+    [class.tint]="ringing() === p.name"
+    [disabled]="!!ringing()"
+    [attr.aria-label]="p.name + ' Handy suchen' + (p.away ? ', unterwegs' : '')"
+    [title]="'Handy suchen'"
+    (click)="ring(p)"
+  >
+    <wd-icon [name]="p.away ? 'away' : 'home'" [size]="16" />
+    {{ ringing() === p.name ? 'Klingelt' : p.name }}
+  </button>
+}

@@ -1,0 +1,30 @@
+@if (part() === 'garland') {
+  <div class="garland" aria-hidden="true">
+    @for (b of bulbs; track $index) {
+      <svg class="seg" viewBox="0 0 48 26">
+        <path class="wire" d="M0 3 Q24 15 48 3" />
+        <rect class="cap" x="21.5" y="8" width="5" height="4" rx="1" />
+        <ellipse [attr.class]="b" cx="24" cy="17" rx="4" ry="6" />
+      </svg>
+    }
+  </div>
+} @else if (part() === 'snow') {
+  <div class="snow" aria-hidden="true">
+    @for (f of flakes(); track $index) {
+      <span
+        class="flake"
+        [style.--x.%]="f.x"
+        [style.--dur.s]="f.dur"
+        [style.--delay.s]="f.delay"
+        [style.--size.px]="f.size"
+        [style.--drift.px]="f.drift"
+      ></span>
+    }
+  </div>
+} @else {
+  <svg class="ground" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
+    <path
+      d="M0 24 V12 Q12 6 26 10 T54 9 T84 11 T112 8 T142 11 T170 9 T200 11 T228 8 Q236 7 240 10 V24 Z"
+    />
+  </svg>
+}

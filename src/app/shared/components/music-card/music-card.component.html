@@ -1,0 +1,82 @@
+@if (spotify(); as s) {
+  <section class="card" aria-label="Musik">
+    <div class="card-title">
+      <wd-icon name="music" />
+      <h2>Spotify</h2>
+      @if (speakersPlaying() || s.playing) {
+        <button type="button" class="btn sm" [disabled]="!home()" (click)="pauseAll()">Alle pausieren</button>
+      }
+    </div>
+    @if (s.title) {
+      <div class="now">
+        @if (s.picture) {
+          <img class="cover" [src]="s.picture" alt="" />
+        }
+        <span class="what"
+          ><b class="one">{{ s.title }}</b
+          ><span class="muted small one">{{ s.artist }}</span></span
+        >
+      </div>
+      <div class="keys">
+        <button type="button" class="btn icon" [disabled]="!home()" aria-label="Zurück" (click)="call('media_previous_track')">
+          <wd-icon name="back" [size]="18" />
+        </button>
+        <button
+          type="button"
+          class="btn icon tint"
+          [disabled]="!home()"
+          [attr.aria-label]="s.playing ? 'Pause' : 'Abspielen'"
+          (click)="call('media_play_pause')"
+        >
+          <wd-icon [name]="s.playing ? 'pause' : 'play'" [size]="18" />
+        </button>
+        <button type="button" class="btn icon next" [disabled]="!home()" aria-label="Weiter" (click)="call('media_next_track')">
+          <wd-icon name="back" [size]="18" />
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [disabled]="!home()"
+          [class.tint]="s.shuffle"
+          [attr.aria-pressed]="s.shuffle"
+          (click)="call('shuffle_set', { shuffle: !s.shuffle })"
+        >
+          Zufall
+        </button>
+      </div>
+      <div class="volume">
+        <wd-icon name="volume" [size]="16" />
+        <input
+          type="range"
+          min="0"
+          max="100"
+          [disabled]="!home()"
+          [value]="s.volume"
+          aria-label="Lautstärke"
+          (change)="call('volume_set', { volume_level: +$any($event.target).value / 100 })"
+        />
+        <span class="num small">{{ s.volume }} %</span>
+      </div>
+    }
+    @if (s.sources.length > 1) {
+      <select
+        [disabled]="!home()"
+        [value]="s.source"
+        aria-label="Wiedergabe auf"
+        (change)="call('select_source', { source: $any($event.target).value })"
+      >
+        @for (src of s.sources; track src) {
+          <option [value]="src">{{ src }}</option>
+        }
+      </select>
+    }
+  </section>
+} @else if (speakersPlaying()) {
+  <section class="card" aria-label="Musik">
+    <div class="card-title">
+      <wd-icon name="music" />
+      <h2>Musik</h2>
+      <button type="button" class="btn sm" [disabled]="!home()" (click)="pauseAll()">Alle pausieren</button>
+    </div>
+  </section>
+}

@@ -1,0 +1,373 @@
+:host {
+  display: block;
+  height: 100%;
+}
+.plan {
+  position: relative;
+  margin: 0 auto;
+  aspect-ratio: 808 / 1120;
+  max-height: 100%;
+  max-width: 100%;
+}
+.plan.landscape {
+  aspect-ratio: 1120 / 808;
+}
+/* Mit Balkon ist die Zeichenflaeche hoeher (FLOORPLAN.balcony) */
+.plan.balcony {
+  aspect-ratio: 808 / 1172;
+}
+.plan.landscape.balcony {
+  aspect-ratio: 1172 / 808;
+}
+/* class="fit": so gross wie moeglich, mittig in der verfuegbaren Flaeche */
+:host(.fit) {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+:host(.fit) .plan.landscape {
+  width: min(100cqw, 100cqh * 1120 / 808);
+  max-height: none;
+}
+:host(.fit) .plan.landscape.balcony {
+  width: min(100cqw, 100cqh * 1172 / 808);
+}
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lamp,
+.sensor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.lamp {
+  background: rgba(13, 15, 18, 0.75);
+  color: #cfd4dc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lamp:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}
+.lamp:focus-visible {
+  outline: 2px solid var(--wd-blue);
+  outline-offset: 2px;
+}
+.lamp {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lamp.on {
+  background: var(--lamp, var(--wd-amber));
+  color: var(--wd-amber-ink);
+  border: 0;
+}
+.lamp.off {
+  opacity: 0.45;
+}
+.lamp.cover {
+  color: #9cc3ff;
+}
+.lamp.cover.arm {
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+  border: 0;
+}
+.coverpop {
+  position: absolute;
+  transform: translateY(calc(-100% - 22px));
+  z-index: 4;
+  width: 230px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--wd-surface);
+  color: var(--wd-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ctitle {
+  font-size: 12px;
+  font-weight: 500;
+}
+.cbtns {
+  display: flex;
+  gap: 6px;
+}
+.cbtns button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--wd-surface-2);
+  color: var(--wd-text);
+  font-weight: 500;
+  font-size: 13px;
+}
+.cbtns button:active {
+  background: var(--wd-surface-3);
+}
+.coverpop input {
+  width: 100%;
+  accent-color: var(--wd-blue);
+}
+.clegend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--wd-muted);
+  margin-top: -4px;
+}
+.clegend b {
+  color: var(--wd-text);
+  font-size: 12px;
+}
+.lamp.door {
+  color: #cfd4dc;
+}
+// Fernseher an: blau wie ein laufender Bildschirm, nicht gelb wie eine Lampe
+.lamp.tv.on {
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+}
+.lamp.door.locked {
+  color: #9be3b4;
+  border-color: rgba(79, 193, 122, 0.6);
+}
+.lamp.door.arm {
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+  border: 0;
+}
+.lamp.door:disabled {
+  opacity: 0.7;
+}
+.lockhint {
+  position: absolute;
+  transform: translate(22px, -50%);
+  padding: 4px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+.light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.zones {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.zones polygon.nogo {
+  fill: rgba(255, 107, 94, 0.22);
+  stroke: #ff6b5e;
+  stroke-width: 3;
+  stroke-dasharray: none;
+  pointer-events: none;
+}
+.zones .trace {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.zones .trace.dry {
+  stroke-width: 1;
+}
+/* Gewischte Flaeche: so breit wie die Mopps (Plan-Einheiten, etwa cm). Deckkraft auf der Gruppe,
+   damit sich ueberlappende Bahnen nicht aufaddieren */
+.zones .mop {
+  opacity: 0.14;
+  pointer-events: none;
+}
+.zones .mop polyline {
+  fill: none;
+  stroke: rgb(255, 255, 255);
+  stroke-width: 30;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.zones polygon:not(.nogo) {
+  fill: rgba(91, 155, 255, 0.04);
+  stroke: rgba(156, 195, 255, 0.35);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  cursor: pointer;
+  transition: fill 0.15s;
+}
+@media (hover: hover) {
+  .zones:not(.locked) polygon:not(.nogo):not(.sel):not(.job):hover {
+    fill: rgba(91, 155, 255, 0.16);
+  }
+}
+.zones.locked polygon {
+  cursor: default;
+}
+.zones polygon.job {
+  fill: rgba(91, 155, 255, 0.22);
+  stroke: #9cc3ff;
+  stroke-dasharray: none;
+}
+.zones polygon.here {
+  stroke: #9cc3ff;
+  stroke-dasharray: none;
+}
+.zones polygon.sel {
+  fill: rgba(91, 155, 255, 0.38);
+  stroke: #9cc3ff;
+  stroke-dasharray: none;
+}
+.robot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    left 1.5s ease,
+    top 1.5s ease;
+  background: #e8ecf2;
+  color: #1d232c;
+  border: 2px solid rgba(13, 15, 18, 0.6);
+}
+.robot.active {
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+  border-color: var(--wd-surface);
+}
+.robot.error {
+  background: var(--wd-red);
+  color: #fff;
+  border-color: var(--wd-surface);
+}
+.robot:focus-visible {
+  outline: 2px solid var(--wd-blue);
+  outline-offset: 2px;
+}
+.sensor {
+  width: 24px;
+  height: 24px;
+  background: rgba(91, 155, 255, 0.9);
+  color: #fff;
+  pointer-events: none;
+}
+.sensor.open {
+  background: rgba(255, 107, 94, 0.95);
+}
+.lamp,
+.sensor,
+.lockhint,
+.robot {
+  left: var(--x);
+  top: var(--y);
+}
+.coverpop {
+  top: var(--y);
+  left: clamp(8px, calc(var(--x) - 115px), calc(100% - 238px));
+}
+.glow-core {
+  stop-color: var(--glow, #ffc878);
+  stop-opacity: 0.78;
+}
+.glow-mid {
+  stop-color: var(--glow, #ffb84f);
+  stop-opacity: 0.36;
+}
+.glow-edge {
+  stop-color: var(--glow, #ffb347);
+  stop-opacity: 0;
+}
+.tint {
+  fill: var(--glow, #ffb347);
+}
+input[type='range'] {
+  accent-color: var(--lamp, var(--wd-amber));
+}
+
+/* Batterie als Ring mit Ladestand und Symbol an ihrem Platz; schwach rot und groesser, ausgewaehlt mit Namen */
+.battery {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.battery .ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--wd-surface);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  color: var(--wd-muted);
+}
+.battery.low .ring {
+  width: 44px;
+  height: 44px;
+  color: var(--wd-red-fg);
+}
+.battery.sel {
+  z-index: 2;
+}
+.battery.sel .ring {
+  outline: 3px solid var(--wd-blue);
+  outline-offset: 2px;
+  color: var(--wd-blue-fg);
+}
+.battery:focus-visible .ring {
+  outline: 2px solid var(--wd-blue);
+  outline-offset: 2px;
+}
+.tag {
+  position: absolute;
+  top: calc(100% + 4px);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--wd-blue);
+  color: var(--wd-blue-ink);
+  font-size: 12px;
+  font-weight: 500;
+}

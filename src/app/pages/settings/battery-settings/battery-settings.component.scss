@@ -1,0 +1,92 @@
+@use 'shared';
+
+/* Breit: Grundriss 70 %, Liste 30 %, beide fuellen den Bildschirm; die Liste scrollt in sich */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 20px;
+  height: 100%;
+}
+.map {
+  min-height: 0;
+  padding: 12px;
+}
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.narrow {
+  display: none;
+}
+@media (min-width: 701px) {
+  :host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+}
+/* Schmal: Grundriss hochkant ueber der Liste, die Seite scrollt */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: block;
+    height: auto;
+  }
+  .list {
+    overflow: visible;
+  }
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  :host {
+    flex: none;
+  }
+}
+h3 {
+  font-weight: 500;
+  margin: 12px 0 4px;
+}
+h3:first-child {
+  margin-top: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  box-sizing: content-box;
+}
+/* Ausgewaehlt wie ein aktiver Knopf: blau */
+.row.sel {
+  background: var(--wd-blue-bg);
+}
+.name {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar {
+  grid-column: 1 / -1;
+}
+.level {
+  text-align: right;
+  font-size: 14px;
+}
+.row.low .level,
+.none {
+  color: var(--wd-red-fg);
+}

@@ -1,0 +1,215 @@
+@use 'shared';
+
+:host {
+  flex: 1;
+  min-height: 0;
+}
+/* Die Seite passt auf den Bildschirm, nur Einkaufen und Termine scrollen in sich */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  height: 100%;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  /* Aufgeklappte Termine machen die Spalte laenger als den Bildschirm: dann scrollt sie in sich */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.shop {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.events {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+@media (max-width: 767px) {
+  :host {
+    flex: none;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .col {
+    display: contents;
+  }
+  .shop {
+    order: 2;
+  }
+  wd-tasks-card {
+    order: 3;
+  }
+  section[aria-label='Trockner'] {
+    order: 3;
+  }
+  .events {
+    order: 4;
+    flex: none;
+  }
+  .bins {
+    order: 5;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  .small-items,
+  .open-list {
+    max-height: 216px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .open-list {
+    max-height: 288px;
+  }
+}
+select {
+  margin-left: auto;
+  max-width: 50%;
+}
+.card-title wd-icon {
+  color: var(--wd-muted);
+}
+.add .amount {
+  flex: 0 0 88px;
+}
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+}
+.shop-row .item {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--wd-line-strong);
+  display: grid;
+  place-items: center;
+  color: transparent;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+/* Abgehakt: Haken gruen, Name durchgestrichen, dann blendet die Zeile aus, bis HA die Liste neu schickt */
+.shop-row.done .check {
+  background: var(--wd-green);
+  border-color: var(--wd-green);
+  color: #fff;
+}
+.shop-row.done .item {
+  text-decoration: line-through;
+  color: var(--wd-muted);
+}
+.shop-row.done {
+  opacity: 0.5;
+  transition: opacity 0.3s 0.2s;
+}
+/* Neue Eintraege kommen sichtbar dazu */
+.shop-row {
+  animation: arrive 0.25s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-row {
+    animation: none;
+  }
+}
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.small-items {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 4px;
+}
+.tile {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.tile.past {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--wd-muted);
+}
+h3 {
+  font-weight: 500;
+  margin: 16px 0 8px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.block {
+  display: block;
+}
+/* Waesche: Geraete nebeneinander, spaeter kommt der Geschirrspueler dazu */
+.machines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.machine {
+  padding: 12px;
+  min-height: 96px;
+  --machine-icon: var(--wd-surface-3);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+}
+.stat b {
+  overflow-wrap: anywhere;
+}
+.warns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* Handy: zwei Geraete nebeneinander brauchen jeden Pixel, sonst wird „Waschmaschine“ abgeschnitten */
+@media (max-width: 767px) {
+  .laundry {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .machine {
+    padding: 12px 10px;
+  }
+}

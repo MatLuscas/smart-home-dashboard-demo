@@ -1,0 +1,19 @@
+@let t = tile();
+<span class="head">
+  @if (t.ring) {
+    <wd-ring class="ring" [value]="t.progress"><wd-icon [name]="t.icon" [size]="16" /></wd-ring>
+  } @else {
+    <span class="tone-icon lg" [class]="t.tone"><wd-icon [name]="t.icon" [size]="18" /></span>
+  }
+  <span class="what"
+    ><b class="num big">{{ t.big }}</b><span class="muted small">{{ t.label }}</span></span
+  >
+</span>
+@if (t.foot) {
+  <span class="muted small num foot">{{ t.foot }}</span>
+}
+@if (t.done; as done) {
+  <button type="button" class="btn sm done" (click)="markDone(done.entity)">
+    <wd-icon name="check" [size]="14" [stroke]="3" />{{ done.label }}
+  </button>
+}

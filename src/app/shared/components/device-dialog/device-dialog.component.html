@@ -1,0 +1,114 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      <h2>{{ name() }}</h2>
+      <button type="button" class="btn sm icon" aria-label="Schließen" title="Schließen" (click)="close()">
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body">
+      @if (usage(); as u) {
+        <p class="muted small num usage">{{ u }}</p>
+      }
+      <div class="power">
+        @if (dimmable() && on()) {
+          <input
+            type="range"
+            min="1"
+            max="100"
+            [value]="level()"
+            [style.--lamp]="color()"
+            aria-label="Helligkeit"
+            (change)="setLevel($any($event.target).value)"
+          />
+          <span class="muted small num">{{ level() }} %</span>
+        } @else {
+          <span class="grow">{{ on() ? 'An' : 'Aus' }}</span>
+        }
+        <button
+          type="button"
+          class="switch"
+          [class.on]="on()"
+          [attr.aria-pressed]="on()"
+          [attr.aria-label]="name() + ' schalten'"
+          (click)="ha.toggle(id())"
+        ></button>
+      </div>
+      @if (autoOff(); as a) {
+        <div class="power">
+          <span class="grow">Automatisch ausschalten</span>
+          <button
+            type="button"
+            class="switch"
+            [class.on]="a.on"
+            [attr.aria-pressed]="a.on"
+            aria-label="Automatisch ausschalten"
+            (click)="ha.toggle(a.id)"
+          ></button>
+        </div>
+      }
+      @if (tabs().length) {
+        <div class="seg" role="group" aria-label="Lichtfarbe">
+          @for (t of tabs(); track t.id) {
+            <button type="button" [class.on]="mode() === t.id" (click)="setMode(t.id)">{{ t.label }}</button>
+          }
+        </div>
+        @switch (mode()) {
+          @case ('white') {
+            <div class="white">
+              <input
+                class="temp"
+                type="range"
+                [min]="kelvinMin()"
+                [max]="kelvinMax()"
+                step="50"
+                [value]="kelvin()"
+                aria-label="Weißton"
+                [attr.aria-valuetext]="tempWord()"
+                (change)="setKelvin($any($event.target).value)"
+              />
+              <div class="ends muted small"><span>Warm</span><b>{{ tempWord() }}</b><span>Kalt</span></div>
+            </div>
+          }
+          @case ('color') {
+            <div
+              class="wheel"
+              role="slider"
+              tabindex="0"
+              aria-label="Farbe"
+              [attr.aria-valuenow]="marker().hue"
+              (pointerdown)="press($event)"
+              (pointermove)="move($event)"
+              (pointerup)="release()"
+              (keydown)="key($event)"
+            >
+              <span class="mark" [style.--x.%]="marker().x" [style.--y.%]="marker().y"></span>
+            </div>
+          }
+          @case ('adaptive') {
+            <div class="white">
+              <input
+                class="temp"
+                type="range"
+                disabled
+                [min]="kelvinMin()"
+                [max]="kelvinMax()"
+                [value]="kelvin()"
+                aria-label="Weißton gerade"
+                [attr.aria-valuetext]="tempWord()"
+              />
+              <div class="ends muted small"><span>Warm</span><b>{{ !on() ? 'Aus' : paused() ? 'Pausiert, Szene' : tempWord() }}</b><span>Kalt</span></div>
+            </div>
+          }
+        }
+      }
+      <button type="button" class="more" [attr.aria-expanded]="history()" (click)="history.set(!history())">
+        <span class="grow">Verlauf</span><wd-icon name="chevron" [size]="16" class="chev" [class.up]="history()" />
+      </button>
+      @if (history()) {
+        <wd-history-list [entities]="entities()" [from]="from()" [to]="to()" />
+      }
+    </div>
+  </div>
+</dialog>

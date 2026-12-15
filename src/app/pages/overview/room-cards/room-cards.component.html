@@ -1,0 +1,35 @@
+<div class="rooms">
+  @for (r of rooms(); track r.id) {
+    <button
+      type="button"
+      class="room"
+      [class.on]="r.on"
+      [attr.aria-pressed]="r.on"
+      [attr.aria-label]="r.name + (r.on ? ' ausschalten' : ' einschalten')"
+      (pointerdown)="pressStart(r.autoOff)"
+      (pointerup)="pressEnd()"
+      (pointerleave)="pressEnd()"
+      (pointercancel)="pressEnd()"
+      (click)="tap(r.toggle)"
+      (contextmenu)="menu($event, r.autoOff)"
+    >
+      <span class="top">
+        <span class="ico"><wd-icon [name]="r.icon" /></span>
+      </span>
+      <span class="name">{{ r.name }}</span>
+      <span class="sub"
+        ><span class="long">{{ r.sub }}</span
+        ><span class="short">{{ r.short }}</span>
+        @if (r.climate; as c) {
+          <span class="clim"
+            ><wd-comfort class="dial" [temperature]="c.t" [humidity]="c.rh" /><span
+              class="long num"
+              >{{ c.text }}</span
+            ></span
+          >
+        }
+      </span>
+      <span class="bar"><span class="amber" [style.--level.%]="r.level"></span></span>
+    </button>
+  }
+</div>

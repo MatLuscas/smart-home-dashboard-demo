@@ -1,0 +1,207 @@
+@use 'shared';
+
+/* Breit: links Geraete, Lampen und freie Profile untereinander, rechts die Laeufe des gewaehlten Eintrags */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.lists {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+/* Breit wie die anderen Bereiche: die Seite steht, Listen und Laeufe scrollen jeweils in sich */
+@media (min-width: 900px) {
+  :host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+  .layout {
+    height: 100%;
+    align-items: stretch;
+  }
+  .lists,
+  .detail {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lists {
+    align-content: start;
+  }
+  .detail {
+    align-self: start;
+    max-height: 100%;
+  }
+}
+@media (max-width: 899px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Mittlere Breite: eine Spalte, die als Ganzes in sich scrollt, die Seite darueber steht */
+@media (min-width: 701px) and (max-width: 899px) {
+  :host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+  }
+  .layout {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.row.lamp {
+  padding-left: 24px;
+}
+.chev {
+  color: var(--wd-muted);
+  transform: rotate(90deg);
+}
+.chev.open {
+  transform: rotate(-90deg);
+}
+.sub {
+  margin: 16px 0 4px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 4px;
+}
+button.row {
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.row.on {
+  background: var(--wd-blue-bg);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.big {
+  font-size: 22px;
+}
+.runs-dlg {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  border: 0;
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: var(--wd-surface);
+  color: var(--wd-text);
+  overflow-y: auto;
+}
+.runs-dlg::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.ico {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--wd-surface-2);
+  color: var(--wd-muted);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.block {
+  display: block;
+}
+/* Profil-Dialog: Felder untereinander, Symbol neben dem Namen, Dauer von bis nebeneinander */
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 16px;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.form .field {
+  width: 100%;
+  box-sizing: border-box;
+}
+.name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.chev-r {
+  color: var(--wd-muted);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* Vorschau vor dem Uebernehmen: Kurve der Leistung, was als Verbrauch zaehlt als Flaeche, die gelernte Hoehe als Linie */
+.look {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.spark {
+  position: relative;
+  height: 70px;
+  border-radius: 8px;
+  background: var(--wd-surface-2);
+  overflow: hidden;
+}
+.spark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.spark .line {
+  fill: none;
+  stroke: var(--wd-blue);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.spark .area {
+  fill: color-mix(in srgb, var(--wd-blue) 30%, transparent);
+}
+/* Die Hoehe, die gelernt wird */
+.spark .level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--y);
+  border-top: 1.5px solid var(--wd-blue);
+  opacity: 0.7;
+}
+.look-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

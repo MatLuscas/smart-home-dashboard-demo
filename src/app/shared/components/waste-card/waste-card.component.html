@@ -1,0 +1,24 @@
+<section class="card waste" aria-label="Müllabfuhr">
+  @for (b of bins(); track b.entity) {
+    <button
+      type="button"
+      class="tile bin"
+      [class.soon]="b.soon"
+      [class.open]="open() === b.entity"
+      [attr.aria-expanded]="open() === b.entity"
+      (click)="toggle(b.entity)"
+    >
+      <span class="bname"><span class="dot" [class]="'waste-' + b.kind"></span>{{ b.name }}</span>
+      <span class="small when" [class.muted]="!b.soon"
+        ><span class="long">{{ b.when }}</span><span class="short">{{ b.short }}</span></span
+      >
+      @if (b.dates.length && (showDates() || open() === b.entity)) {
+        <span class="muted small dates">
+          @for (d of b.dates; track d) {
+            <span class="date">{{ d }}</span>
+          }
+        </span>
+      }
+    </button>
+  }
+</section>

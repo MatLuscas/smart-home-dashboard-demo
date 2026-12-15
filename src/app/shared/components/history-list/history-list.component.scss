@@ -1,0 +1,30 @@
+@use 'shared';
+
+.line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.what {
+  font-size: 14px;
+}
+.num {
+  flex: none;
+}
+.head {
+  padding: 12px 0 4px;
+  font-weight: 500;
+}

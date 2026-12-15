@@ -1,0 +1,121 @@
+<section class="card" aria-label="Saugroboter">
+  <div class="card-title">
+    <wd-icon name="robot" />
+    <h2>Robi</h2>
+    <span class="pill sm" [class.blue]="active() || !!busy()" [class.red]="error() && !busy()">{{
+      status()
+    }}</span>
+    <span class="batt muted small num" [attr.aria-label]="'Akku ' + battery() + ' %'"
+      ><wd-icon name="battery" [size]="16" />{{ battery() }} %</span
+    >
+  </div>
+
+  <div class="seg modes" role="radiogroup" aria-label="Reinigungsart">
+    @for (m of modes; track m.value) {
+      <button
+        type="button"
+        role="radio"
+        [class.on]="mode() === m.value"
+        [attr.aria-checked]="mode() === m.value"
+        (click)="setMode(m.value)"
+      >
+        {{ m.label }}
+      </button>
+    }
+  </div>
+
+  @if (jobNames(); as j) {
+    <p class="job small">Reinigt {{ j }}</p>
+  }
+  <div class="rooms" aria-label="Räume">
+    @for (r of rooms; track r.id) {
+      <button
+        type="button"
+        class="btn outline room"
+        [class.on]="selected().has(r.id) || job().has(r.id)"
+        [attr.aria-pressed]="selected().has(r.id) || job().has(r.id)"
+        [disabled]="active()"
+        (click)="toggleRoom(r.id)"
+      >
+        {{ r.name }}
+      </button>
+    }
+  </div>
+
+  <div class="actions" [attr.aria-busy]="!!busy()">
+    @if (state() === 'paused') {
+      <button
+        type="button"
+        class="btn primary act"
+        (click)="run('resume')"
+        [disabled]="!!busy()"
+        [class.busy]="busy() === 'resume'"
+      >
+        @if (busy() === 'resume') {
+          <span class="spin"></span>Startet …
+        } @else {
+          <wd-icon name="play" [size]="16" />Weiter
+        }
+      </button>
+    } @else if (canPause()) {
+      <button
+        type="button"
+        class="btn act"
+        (click)="run('pause')"
+        [disabled]="!!busy()"
+        [class.busy]="busy() === 'pause'"
+      >
+        @if (busy() === 'pause') {
+          <span class="spin"></span>
+        } @else {
+          <wd-icon name="pause" [size]="16" />
+        }
+        Pause
+      </button>
+    } @else if (!active()) {
+      <button
+        type="button"
+        class="btn primary act"
+        (click)="run('start')"
+        [disabled]="!available() || !!busy() || washing()"
+        [class.busy]="busy() === 'start'"
+      >
+        @if (busy() === 'start') {
+          <span class="spin"></span>Startet …
+        } @else if (washing()) {
+          Start nach dem Waschen
+        } @else {
+          <wd-icon name="play" [size]="16" />{{ selected().size ? startLabel() : 'Ganze Wohnung' }}
+        }
+      </button>
+    }
+    @if (active() || stopped()) {
+      <button
+        type="button"
+        class="btn act"
+        (click)="run('stop')"
+        [disabled]="!!busy()"
+        [class.busy]="busy() === 'stop'"
+      >
+        @if (busy() === 'stop') {
+          <span class="spin"></span>
+        }
+        Stopp
+      </button>
+    }
+    <button
+      type="button"
+      class="btn act"
+      (click)="run('dock')"
+      [disabled]="docked() || state() === 'returning' || !!busy()"
+      [class.busy]="busy() === 'dock'"
+    >
+      @if (busy() === 'dock') {
+        <span class="spin"></span>
+      } @else {
+        <wd-icon name="home" [size]="16" />
+      }
+      Station
+    </button>
+  </div>
+</section>

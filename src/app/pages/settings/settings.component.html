@@ -1,0 +1,31 @@
+<div class="seg sections" role="tablist">
+  @for (s of sections; track s.id) {
+    <button
+      type="button"
+      role="tab"
+      [class.on]="section() === s.id"
+      [attr.aria-selected]="section() === s.id"
+      (click)="section.set(s.id)"
+    >
+      {{ s.label }}
+    </button>
+  }
+</div>
+
+@switch (section()) {
+  @case ('automations') {
+    <wd-automation-settings />
+  }
+  @case ('network') {
+    <wd-network-settings />
+  }
+  @case ('batteries') {
+    <wd-battery-settings />
+  }
+  @case ('power') {
+    <wd-power-settings />
+  }
+  @case ('history') {
+    <wd-history-settings />
+  }
+}
