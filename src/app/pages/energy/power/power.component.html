@@ -126,7 +126,7 @@
                     <span class="cross" [style.--x.%]="tip.x"></span>
                     <span class="dot" [style.--x.%]="tip.x" [style.--y.%]="tip.y"></span>
                     <span class="tip" [class.flip]="tip.x > 60" [style.--x.%]="tip.x"
-                      ><b>{{ tip.value }}</b> {{ tip.time }}
+                      ><b>{{ tip.value }}</b> {{ tip.time }}{{ tip.price ? ' · ' + tip.price : '' }}
                       @for (n of tip.icons; track $index) {
                         <wd-icon [name]="n" [size]="14" class="tip-ico" />
                       }
@@ -134,6 +134,17 @@
                   }
                 </div>
               </div>
+              @if (costStrip(); as cs) {
+                <div class="cost-strip" aria-hidden="true">
+                  @for (r of cs; track r.key) {
+                    <span
+                      [class]="'cost ' + r.tone"
+                      [style.--x.%]="r.left"
+                      [style.--w.%]="r.width"
+                    ></span>
+                  }
+                </div>
+              }
               <div class="x muted small" aria-hidden="true">
                 @for (t of c.ticks; track t.x) {
                   <span class="x-label" [style.--x.%]="t.x">{{ t.label }}</span>
@@ -414,7 +425,7 @@
           ><span class="muted small num">{{ pr.low.when }}</span>
         </div>
         @if (opened() === 'price') {
-          <div class="stat">
+          <div class="stat fade-in">
             <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
             ><span class="muted small num">{{ pr.high.when }}</span>
           </div>

@@ -146,6 +146,10 @@ button:focus-visible {
   outline: 2px solid var(--wd-blue);
   outline-offset: 2px;
 }
+// Beim Wechsel der Seite blendet die neue weich ein
+main > * {
+  animation: wd-fade 0.22s ease;
+}
 main {
   /* Ueber dem Schnee der Weihnachtsdeko */
   position: relative;

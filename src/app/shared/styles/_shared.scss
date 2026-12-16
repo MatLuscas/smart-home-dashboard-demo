@@ -463,6 +463,45 @@ select {
 .fold-card.open .fold-btn wd-icon {
   transform: rotate(90deg);
 }
+// Was beim Aufklappen dazukommt, blendet weich ein
+@keyframes wd-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fold-card > :not(.card-title, .fold),
+.fade-in {
+  animation: wd-rise 0.28s ease;
+}
+// Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief, blass gruen bei guenstig und wenig
+.cost-strip {
+  position: relative;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--wd-line);
+  overflow: hidden;
+}
+.cost-strip > .cost {
+  position: absolute;
+  inset: 0 auto 0 var(--x);
+  width: var(--w);
+  transition:
+    left 0.3s ease,
+    width 0.3s ease;
+}
+.cost-strip > .bad {
+  background: var(--wd-red);
+}
+.cost-strip > .low {
+  background: color-mix(in srgb, var(--wd-green) 45%, transparent);
+}
 // Senkrechter Balken je Tag oder Monat: grauer Hintergrund, gefuellt bis --level, der aktuelle oder gewaehlte blau
 .col-bar {
   display: flex;
@@ -668,6 +707,7 @@ select {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 // Dialog mit Formular: nur der Inhalt scrollt, die Leiste steht fest am unteren Rand

@@ -794,6 +794,61 @@ export class PowerComponent {
     };
   });
 
+  /**
+   * Preis und Verbrauch zusammen, als Streifen unter dem Verlauf, je Viertelstunde: rot, wo es teuer war und viel lief,
+   * blass gruen, wo es guenstig war und wenig lief. Teuer und guenstig sind das obere und untere Drittel der Preise im
+   * Ausschnitt; viel ist mindestens 300 W ueber dem Grundverbrauch, wenig hoechstens 100 W darueber. Nur im dynamischen
+   * Tarif, sonst ist der Preis immer gleich.
+   */
+  protected readonly costStrip = computed(() => {
+    const g = this.geo();
+    if (!g || !this.power.slots().length) return null;
+    const { pts, from, to, span } = g;
+    const priceAt = this.power.priceAt();
+    const base = this.power.base() ?? Math.min(...pts.map((x) => x.w));
+    const q = 15 * 60_000;
+    const end = Math.min(to, Date.now());
+    const cells: { a: number; b: number; w: number; p: number }[] = [];
+    for (let a = Math.floor(from / q) * q; a < end; a += q) {
+      const b = a + q;
+      const xs = pts.filter((x) => x.t >= a && x.t < b);
+      if (!xs.length) continue;
+      cells.push({
+        a: Math.max(a, from),
+        b: Math.min(b, end),
+        w: xs.reduce((s, x) => s + x.w, 0) / xs.length,
+        p: priceAt(a + q / 2),
+      });
+    }
+    if (!cells.length) return null;
+    const lo = Math.min(...cells.map((c) => c.p));
+    const hi = Math.max(...cells.map((c) => c.p));
+    if (hi - lo < 0.005) return null;
+    const third = (hi - lo) / 3;
+    const tone = (c: (typeof cells)[number]) =>
+      c.p >= hi - third && c.w >= base + 300
+        ? 'bad'
+        : c.p <= lo + third && c.w <= base + 100
+          ? 'low'
+          : '';
+    // Gleiche Nachbarn zu einem Stueck zusammen
+    const runs: { a: number; b: number; tone: string }[] = [];
+    for (const c of cells) {
+      const t = tone(c);
+      const last = runs[runs.length - 1];
+      if (last && last.tone === t && last.b >= c.a) last.b = c.b;
+      else runs.push({ a: c.a, b: c.b, tone: t });
+    }
+    return runs
+      .filter((r) => r.tone)
+      .map((r) => ({
+        key: `${r.tone}${r.a}`,
+        tone: r.tone,
+        left: ((r.a - from) / span) * 100,
+        width: ((r.b - r.a) / span) * 100,
+      }));
+  });
+
   /** Fadenkreuz am Zeiger: eigene Rechnung, damit der Verlauf selbst beim Bewegen stehen bleibt */
   protected readonly tip = computed(() => {
     const h = this.hover();
@@ -811,6 +866,7 @@ export class PowerComponent {
       y: (py(near.w) / H) * 100,
       value: watts(near.w),
       time: hm(near.t),
+      price: this.power.slots().length ? cent(this.power.priceAt()(near.t)) : null,
       icons,
     };
   });
