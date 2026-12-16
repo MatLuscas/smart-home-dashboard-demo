@@ -1675,11 +1675,6 @@ export class PowerComponent {
     this.pricePick.set(null);
   }
 
-  /** Farbe des Anteilsbalkens in der Geraeteliste, wie im Balken darueber */
-  protected shareTone(id: string) {
-    return id === BASE_ID ? 'ld-base' : id === 'rest' ? 'ld-rest' : (this.tones()[id] ?? 'ld');
-  }
-
   protected readonly bill = computed(() => {
     const u = this.usage();
     if (!u?.perYear) return null;

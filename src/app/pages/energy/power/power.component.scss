@@ -145,37 +145,11 @@
 .dot.red {
   background: var(--wd-red);
 }
-/* Anteil eines Geraets am Verbrauch, in seiner Farbe aus dem Balken der Karte: schmal unter dem Namen, breit in einer
-   eigenen Spalte zwischen Name und Menge */
+/* Name eines Geraets in der Liste; seine Farbe aus dem Balken der Karte traegt das Symbol */
 .what {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.bar.share {
-  display: block;
-  max-width: 220px;
-  height: 4px;
-  margin-top: 5px;
-}
-.load-col {
-  container-type: inline-size;
-}
-@container (min-width: 560px) {
-  .load .grow {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-  }
-  .load .what {
-    flex: 0 0 240px;
-  }
-  .load .bar.share {
-    flex: 1;
-    max-width: none;
-    height: 6px;
-    margin: 0 8px 0 0;
-  }
 }
 .now {
   display: flex;
@@ -338,11 +312,6 @@ figcaption {
 /* Geraete: Sortierung und Zuordnen in der Titelzeile */
 .card-title .order {
   flex: 0 1 200px;
-}
-/* Was gerade laeuft, ist blau markiert */
-.load.live .ico {
-  background: var(--wd-blue-bg);
-  color: var(--wd-blue-fg);
 }
 .load .pill {
   margin-left: 6px;
@@ -967,19 +936,6 @@ dialog.marks {
 }
 .cost-strip > .bad {
   background: var(--wd-red);
-}
-// Anteil eines Geraets: dieselben Farben wie im Balken nach Geraeten (.split)
-.bar > [class*='tone-'] {
-  background: color-mix(in srgb, var(--tone) 60%, var(--wd-surface));
-}
-.bar > .ld {
-  background: var(--wd-muted);
-}
-.bar > .ld-base {
-  background: var(--wd-line-strong);
-}
-.bar > .ld-rest {
-  background: var(--wd-line);
 }
 // Karte, die bei Tippen aufklappt: Knopf mit Pfeil in der Titelzeile, der Pfeil zeigt nach unten, wenn sie offen ist
 .fold {
