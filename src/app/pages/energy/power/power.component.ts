@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { CostSettings, WASHER } from '../../../core/config';
 import { HassService } from '../../../core/hass.service';
@@ -1526,6 +1527,52 @@ export class PowerComponent {
       low: { value: cent(lo), when: label(min.t) },
       high: { value: cent(hi), when: label(max.t) },
     };
+  });
+
+  /**
+   * Alle bekannten Stunden (heute, ab Mittag auch morgen) als Liste, je Tag mit Ueberschrift: Preis als Mittel der
+   * Viertelstunden, die billigste gruen, die teuerste rot, die laufende markiert, vergangene blasser
+   */
+  protected readonly priceTable = computed(() => {
+    const slots = this.power.slots();
+    if (!slots.length) return [];
+    const now = Date.now();
+    const first = new Date(slots[0].from).setMinutes(0, 0, 0);
+    const end = slots[slots.length - 1].to;
+    const hours: { t: number; v: number }[] = [];
+    for (let t = first; t < end; t += HOUR) {
+      const xs = slots.filter((x) => x.from >= t && x.from < t + HOUR);
+      if (xs.length) hours.push({ t, v: xs.reduce((a, x) => a + x.price, 0) / xs.length });
+    }
+    const future = hours.filter((h) => h.t + HOUR > now);
+    const lo = Math.min(...future.map((h) => h.v));
+    const hi = Math.max(...future.map((h) => h.v));
+    const day0 = today();
+    const days: { key: number; name: string; rows: { key: number; label: string; value: string; tone: string; now: boolean; past: boolean }[] }[] = [];
+    for (const h of hours) {
+      const d = new Date(h.t).setHours(0, 0, 0, 0);
+      if (days[days.length - 1]?.key !== d) {
+        days.push({ key: d, name: d === day0 ? 'Heute' : d === nextDay(day0) ? 'Morgen' : WEEKDAY.format(d), rows: [] });
+      }
+      const past = h.t + HOUR <= now;
+      days[days.length - 1].rows.push({
+        key: h.t,
+        label: `${new Date(h.t).getHours()}–${new Date(h.t + HOUR).getHours() || 24} Uhr`,
+        value: cent(h.v),
+        tone: past || hi - lo < 0.005 ? '' : h.v === lo ? 'good' : h.v === hi ? 'bad' : '',
+        now: h.t <= now && h.t + HOUR > now,
+        past,
+      });
+    }
+    return days;
+  });
+
+  /** Beim Aufklappen steht die laufende Stunde oben in der Liste */
+  private readonly priceList = viewChild<ElementRef<HTMLElement>>('priceList');
+  private readonly scrollPrices = effect(() => {
+    const el = this.priceList()?.nativeElement;
+    const row = el?.querySelector<HTMLElement>('.cur');
+    if (el && row) el.scrollTop = row.offsetTop - el.offsetTop - 28;
   });
 
   /** Stunde unter Finger oder Maus im Preisgraphen */

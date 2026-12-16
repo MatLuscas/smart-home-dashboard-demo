@@ -467,6 +467,21 @@
           }
         </div>
       }
+      @if (opened() === 'price') {
+        <div #priceList class="row-list price-list" role="list" aria-label="Preis je Stunde">
+          @for (d of priceTable(); track d.key) {
+            <div class="price-day small" role="listitem">{{ d.name }}</div>
+            @for (r of d.rows; track r.key) {
+              <div class="price-row" role="listitem" [class.cur]="r.now" [class.past]="r.past">
+                <span class="grow num">{{ r.label }}</span>
+                <b class="num" [class.good]="r.tone === 'good'" [class.bad]="r.tone === 'bad'">{{
+                  r.value
+                }}</b>
+              </div>
+            }
+          }
+        </div>
+      }
     </section>
   }
 

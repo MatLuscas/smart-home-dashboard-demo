@@ -43,7 +43,40 @@
   touch-action: pan-y;
 }
 .price-card.open .price-plot {
-  height: 140px;
+  height: 110px;
+}
+/* Aufgeklappt: jede Stunde als Zeile, die Liste scrollt in sich, der Tag bleibt oben stehen */
+.price-list {
+  max-height: 320px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.price-day {
+  position: sticky;
+  top: 0;
+  padding: 8px 4px 4px;
+  background: var(--wd-surface);
+  color: var(--wd-muted);
+  font-weight: 500;
+}
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  font-size: 14px;
+}
+.price-row .grow {
+  flex: 1;
+}
+.price-row.past {
+  color: var(--wd-muted);
+}
+.price-row.cur {
+  border-radius: 10px;
+  background: var(--wd-blue-bg);
+  color: var(--wd-blue-fg);
 }
 .price-area {
   fill: color-mix(in srgb, var(--wd-blue) 12%, transparent);
@@ -677,9 +710,18 @@ dialog.marks {
   .side:not(:has(> .open)) > .year {
     flex: 1 0 auto;
   }
+  /* Aufgeklappt fuellt die Liste der Stunden den Rest der Spalte */
+  .side > .price-card.open {
+    flex: 1 1 0;
+    min-height: 420px;
+  }
   .price-card.open .price-plot {
+    flex: none;
+  }
+  .price-list {
     flex: 1;
-    min-height: 140px;
+    min-height: 0;
+    max-height: none;
   }
 
   .plot {
