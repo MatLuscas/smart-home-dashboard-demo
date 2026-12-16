@@ -721,10 +721,41 @@ dialog.marks {
     overscroll-behavior: contain;
   }
 
-  /* Jede Karte so hoch wie ihr Inhalt, zugeklappt bleibt darunter frei */
+  /* Jede Karte so hoch wie ihr Inhalt, zugeklappt bleibt darunter frei. Reicht die Hoehe nicht, wird die offene Karte
+     kleiner und nur ihr aufgeklappter Teil scrollt (die Preisliste, beim Jahr die Aufstellung): die Spalte bleibt so
+     hoch wie Verlauf und Geraete */
   .side > .card {
     flex: none;
     align-self: stretch;
+  }
+  .side > .fold-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .side > .fold-card.open {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .side > .open > .fold-body {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .side > .open > .fold-body > div {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .side > .open .price-list {
+    flex: 0 1 auto;
+    min-height: 120px;
+  }
+  .side > .price-card.open > .fold-body > div {
+    overflow: hidden;
+  }
+  .side .price-scroll,
+  .side .price-stats {
+    flex: none;
   }
 
   .plot {
