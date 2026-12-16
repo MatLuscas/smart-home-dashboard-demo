@@ -828,14 +828,19 @@ export class PowerComponent {
     const third = (hi - lo) / 3;
     const tone = (c: (typeof cells)[number]) =>
       c.p >= hi - third && c.w >= base + 300 ? 'bad' : '';
-    // Gleiche Nachbarn zu einem Stueck zusammen
-    const runs: { a: number; b: number; tone: string }[] = [];
+    // Gleiche Nachbarn zu einem Stueck zusammen, mit Energie und Kosten des Stuecks
+    const runs: { a: number; b: number; tone: string; kwh: number; eur: number }[] = [];
     for (const c of cells) {
       const t = tone(c);
+      const e = (c.w * (c.b - c.a)) / HOUR / 1000;
       const last = runs[runs.length - 1];
-      if (last && last.tone === t && last.b >= c.a) last.b = c.b;
-      else runs.push({ a: c.a, b: c.b, tone: t });
+      if (last && last.tone === t && last.b >= c.a) {
+        last.b = c.b;
+        last.kwh += e;
+        last.eur += e * c.p;
+      } else runs.push({ a: c.a, b: c.b, tone: t, kwh: e, eur: e * c.p });
     }
+    // Erklaerung beim Antippen: wann, Preis im Schnitt, Verbrauch, Kosten und was es zum guenstigsten Preis gekostet haette
     return runs
       .filter((r) => r.tone)
       .map((r) => ({
@@ -843,6 +848,10 @@ export class PowerComponent {
         tone: r.tone,
         left: ((r.a - from) / span) * 100,
         width: ((r.b - r.a) / span) * 100,
+        when: `${hm(r.a)}–${hm(r.b)}`,
+        price: `Ø ${cent(r.eur / r.kwh)}`,
+        use: `${kwh(r.kwh)} · ${euro(r.eur, 2)}`,
+        more: `${euro(r.eur - r.kwh * lo, 2)} mehr als bei ${cent(lo)}`,
       }));
   });
 
@@ -865,9 +874,7 @@ export class PowerComponent {
       value: watts(near.w),
       time: hm(near.t),
       price: this.power.slots().length ? cent(this.power.priceAt()(near.t)) : null,
-      costly: (this.costStrip() ?? []).some(
-        (r) => x0 >= r.left && x0 <= r.left + r.width,
-      ),
+      costly: (this.costStrip() ?? []).find((r) => x0 >= r.left && x0 <= r.left + r.width) ?? null,
       icons,
     };
   });

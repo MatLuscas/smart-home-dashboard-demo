@@ -908,3 +908,57 @@ dialog.marks {
     height: 84px;
   }
 }
+// Was beim Aufklappen dazukommt, blendet weich ein
+@keyframes wd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fold-card > :not(.card-title, .fold),
+.fade-in {
+  animation: wd-rise 0.28s ease;
+}
+// Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief
+.cost-strip {
+  position: relative;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--wd-line);
+  overflow: hidden;
+}
+.cost-strip > .cost {
+  position: absolute;
+  inset: 0 auto 0 var(--x);
+  width: var(--w);
+  transition:
+    left 0.3s ease,
+    width 0.3s ease;
+}
+.cost-strip > .bad {
+  background: var(--wd-red);
+}
+// Anteil eines Geraets: dieselben Farben wie im Balken nach Geraeten (.split)
+.bar > [class*='tone-'] {
+  background: color-mix(in srgb, var(--tone) 60%, var(--wd-surface));
+}
+.bar > .ld {
+  background: var(--wd-muted);
+}
+.bar > .ld-base {
+  background: var(--wd-line-strong);
+}
+.bar > .ld-rest {
+  background: var(--wd-line);
+}
+// Karte, die bei Tippen aufklappt: Knopf mit Pfeil in der Titelzeile, der Pfeil zeigt nach unten, wenn sie offen ist
+.fold {
+  cursor: pointer;
+}
+.fold-btn wd-icon {
+  transition: transform 0.2s ease;
+}
+.fold-card.open .fold-btn wd-icon {
+  transform: rotate(90deg);
+}

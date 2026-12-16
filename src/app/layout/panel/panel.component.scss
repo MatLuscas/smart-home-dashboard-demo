@@ -12,6 +12,7 @@
   --wd-line: #23272f;
   /* Glas der Karten: durchscheinende Flaeche, feine Kante, Glanz oben, weicher Schatten; dahinter leuchtet der Hintergrund */
   --wd-card: color-mix(in srgb, var(--wd-surface) 58%, transparent);
+  --wd-card-blur: blur(28px) saturate(1.6);
   --wd-card-edge: rgb(255 255 255 / 0.07);
   --wd-card-shine: rgb(255 255 255 / 0.09);
   --wd-card-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
@@ -101,6 +102,14 @@
   --wd-snow: #a9bad0;
   --wd-fur: #ffffff;
 }
+/* Weniger Transparenz oder mehr Kontrast eingestellt: Karten deckend statt Glas */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :host,
+  :host(.light) {
+    --wd-card: var(--wd-surface);
+    --wd-card-blur: none;
+  }
+}
 .shell {
   position: relative;
   display: flex;
@@ -147,6 +156,11 @@ button:focus-visible {
   outline-offset: 2px;
 }
 // Beim Wechsel der Seite blendet die neue weich ein
+@keyframes wd-fade {
+  from {
+    opacity: 0;
+  }
+}
 main > * {
   animation: wd-fade 0.22s ease;
 }

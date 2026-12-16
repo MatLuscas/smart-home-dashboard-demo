@@ -105,23 +105,20 @@ b {
 .seg button.on {
   background: var(--wd-surface);
   font-weight: 500;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 1px 1px rgba(0, 0, 0, 0.04);
 }
 // Glas: alles, was als Karte auf dem Hintergrund liegt (.card und kartenartige Kacheln), sieht gleich aus.
 // Wer mehr Kontrast oder weniger Transparenz eingestellt hat, bekommt deckende Karten
 @mixin glass {
   background: var(--wd-card);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: var(--wd-card-blur);
+  backdrop-filter: var(--wd-card-blur);
   border: 1px solid var(--wd-card-edge);
   box-shadow:
     inset 0 1px 0 var(--wd-card-shine),
     var(--wd-card-shadow);
-  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-    background: var(--wd-surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 .card {
   @include glass;
@@ -410,7 +407,9 @@ select {
   height: 20px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.15),
+    0 1px 1px rgba(0, 0, 0, 0.16);
 }
 .switch.on {
   background: var(--wd-green);
@@ -439,65 +438,6 @@ select {
 }
 .bar > .blue {
   background: var(--wd-blue);
-}
-// Anteil eines Geraets: dieselben Farben wie im Balken nach Geraeten (.split)
-.bar > [class*='tone-'] {
-  background: color-mix(in srgb, var(--tone) 60%, var(--wd-surface));
-}
-.bar > .ld {
-  background: var(--wd-muted);
-}
-.bar > .ld-base {
-  background: var(--wd-line-strong);
-}
-.bar > .ld-rest {
-  background: var(--wd-line);
-}
-// Karte, die bei Tippen aufklappt: Knopf mit Pfeil in der Titelzeile, der Pfeil zeigt nach unten, wenn sie offen ist
-.fold {
-  cursor: pointer;
-}
-.fold-btn wd-icon {
-  transition: transform 0.2s ease;
-}
-.fold-card.open .fold-btn wd-icon {
-  transform: rotate(90deg);
-}
-// Was beim Aufklappen dazukommt, blendet weich ein
-@keyframes wd-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes wd-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-.fold-card > :not(.card-title, .fold),
-.fade-in {
-  animation: wd-rise 0.28s ease;
-}
-// Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief
-.cost-strip {
-  position: relative;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: var(--wd-line);
-  overflow: hidden;
-}
-.cost-strip > .cost {
-  position: absolute;
-  inset: 0 auto 0 var(--x);
-  width: var(--w);
-  transition:
-    left 0.3s ease,
-    width 0.3s ease;
-}
-.cost-strip > .bad {
-  background: var(--wd-red);
 }
 // Senkrechter Balken je Tag oder Monat: grauer Hintergrund, gefuellt bis --level, der aktuelle oder gewaehlte blau
 .col-bar {

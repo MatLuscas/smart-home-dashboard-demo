@@ -64,7 +64,13 @@
           @if (chart(); as c) {
             <figure [attr.aria-label]="'Leistung, ' + c.summary">
               <figcaption>
-                @if (split()?.picked; as p) {
+                <!-- An einer roten Stelle erklaert die Zeile, warum; ein fest gewaehltes Geraet geht vor -->
+                @if (!sel() && tip()?.costly; as r) {
+                  <b class="bad">Teuer und viel</b
+                  ><span class="muted small num"
+                    >{{ r.when }} · {{ r.price }} · {{ r.use }} · {{ r.more }}</span
+                  >
+                } @else if (split()?.picked; as p) {
                   <b>{{ p.name }}</b
                   ><span class="muted small num"
                     >{{ p.value }} · {{ p.cost }}{{ p.share ? ' · ' + p.share : '' }}</span
