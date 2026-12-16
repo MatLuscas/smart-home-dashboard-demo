@@ -45,9 +45,11 @@ describe('DemoHome', () => {
 
   it('kuehlt einen Raum bei offenem Fenster aus und erholt sich danach', () => {
     const home = new DemoHome();
+    // Zum Vergleich dieselbe Wohnung mit geschlossenem Fenster: die Kueche erholt sich je nach Uhrzeit noch vom eigenen
+    // Lueften, das Schlafzimmerfenster darf daran nichts aendern
+    const ref = new DemoHome();
     const t = () => Number(home.value('sensor.schlafzimmer_klima_temperatur'));
     const rh = () => Number(home.value('sensor.schlafzimmer_klima_luftfeuchtigkeit'));
-    const kitchen = home.value('sensor.kuche_temperatur');
     const before = [t(), rh()];
     home.call('homeassistant', 'toggle', {}, { entity_id: 'binary_sensor.schlafzimmer_fenster' });
     vi.advanceTimersByTime(2 * 60_000);
@@ -56,14 +58,14 @@ describe('DemoHome', () => {
     if (outsideTemp(Date.now()) < 10) {
       expect(aired[0]).toBeLessThan(before[0] - 1.5);
       expect(aired[1]).toBeLessThan(before[1] - 5);
-      expect(Math.abs(Number(home.value('sensor.kuche_temperatur')) - Number(kitchen))).toBeLessThan(0.5);
+      expect(Math.abs(Number(home.value('sensor.kuche_temperatur')) - Number(ref.value('sensor.kuche_temperatur')))).toBeLessThan(0.5);
     }
     const rows = home.climate.history('sensor.schlafzimmer_klima_temperatur', SESSION_START - 3 * 3_600_000);
     expect(Number(rows.at(-1)!.s)).toBe(aired[0]);
     expect(home.climate.windowHistory('binary_sensor.schlafzimmer_fenster', SESSION_START - 3_600_000).at(-1)!.s).toBe('on');
     home.call('homeassistant', 'toggle', {}, { entity_id: 'binary_sensor.schlafzimmer_fenster' });
     vi.advanceTimersByTime(15 * 60_000);
-    expect(Math.abs(t() - before[0])).toBeLessThan(0.5);
+    expect(Math.abs(t() - Number(ref.value('sensor.schlafzimmer_klima_temperatur')))).toBeLessThan(0.5);
   });
 
   it('laedt das Auto bis zum Ladeziel und laesst es steuern', () => {
