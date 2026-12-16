@@ -1480,6 +1480,7 @@ export class PowerComponent {
     const tone = (v: number) => (flat ? '' : v === lo ? 'green' : v === hi ? 'red' : '');
     const label = (t: number) =>
       `${new Date(t).getHours()}–${new Date(t + HOUR).getHours() || 24} Uhr`;
+    // Je Stunde ein Punkt in ihrer Mitte (x in % des Tages, y in % von oben); billigste Stunde unten, teuerste oben
     const bars = hours.map((h, i) => ({
       i,
       key: h.t,
@@ -1487,10 +1488,17 @@ export class PowerComponent {
       value: cent(h.v),
       tone: tone(h.v),
       now: h.t <= now && h.t + HOUR > now,
-      // Ab einem Sockel, damit die Unterschiede zu sehen sind; der billigste Abschnitt bleibt sichtbar
-      level: 15 + (hi - lo < 0.0001 ? 85 : ((h.v - lo) / (hi - lo)) * 85),
-      axis: new Date(h.t).getHours() % 6 === 0 ? String(new Date(h.t).getHours()) : '',
+      x: ((h.t + HOUR / 2 - from) / (to - from)) * 100,
+      y: 88 - (flat ? 0.5 : (h.v - lo) / (hi - lo)) * 76,
     }));
+    const line = smoothPath(bars.map((b) => [b.x, b.y]));
+    const first = bars[0]; const last = bars[bars.length - 1];
+    const area = `M0,100 L0,${first.y} L${first.x},${first.y} ${line.replace(/^M[^C]*/, '')} L100,${last.y} L100,100 Z`;
+    const dots = [
+      ...(flat ? [] : [bars.find((b) => b.tone === 'green')!, bars.find((b) => b.tone === 'red')!]),
+      ...bars.filter((b) => b.now).map((b) => ({ ...b, tone: 'blue' })),
+    ].map((b) => ({ x: b.x, y: b.y, tone: b.tone }));
+    const ticks = [6, 12, 18].map((h) => ({ x: (h / 24) * 100, label: `${h}:00` }));
     const min = hours.find((h) => h.v === lo)!;
     const max = hours.find((h) => h.v === hi)!;
     const cur = slots.find((s) => s.from <= now && s.to > now);
@@ -1499,6 +1507,11 @@ export class PowerComponent {
     return {
       hasTomorrow,
       tomorrow,
+      from,
+      line: `M${first.x},${first.y} ${line.replace(/^M[^C]*/, '')}`,
+      area,
+      dots,
+      ticks,
       bars,
       picked: picked === null ? null : (bars[picked] ?? null),
       now: cur
@@ -1514,6 +1527,26 @@ export class PowerComponent {
       high: { value: cent(hi), when: label(max.t) },
     };
   });
+
+  /** Stunde unter Finger oder Maus im Preisgraphen */
+  protected pickPrice(e: PointerEvent, from: number) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const h = Math.min(23, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 24)));
+    const i = this.prices()?.bars.findIndex((b) => b.key === from + h * HOUR) ?? -1;
+    this.pricePick.set(i < 0 ? null : i);
+  }
+
+  /** Aufgeklappte Karte rechts, hoechstens eine; zu Beginn die Hochrechnung */
+  protected readonly opened = signal<'price' | 'year' | null>('year');
+  protected fold(card: 'price' | 'year') {
+    this.opened.set(this.opened() === card ? null : card);
+    this.pricePick.set(null);
+  }
+
+  /** Farbe des Anteilsbalkens in der Geraeteliste, wie im Balken darueber */
+  protected shareTone(id: string) {
+    return id === BASE_ID ? 'ld-base' : id === 'rest' ? 'ld-rest' : (this.tones()[id] ?? 'ld');
+  }
 
   protected showPriceDay(d: 'today' | 'tomorrow') {
     this.priceDay.set(d);
@@ -1682,4 +1715,16 @@ function byKind<T extends { id: string }>(xs: T[]): T[][] {
 function halves<T>(xs: T[]): T[][] {
   const n = Math.ceil(xs.length / 2);
   return [xs.slice(0, n), xs.slice(n)].filter((h) => h.length);
+}
+
+/** Weiche Kurve durch die Punkte (Catmull-Rom als Bezier), oben und unten im Bild gehalten */
+function smoothPath(pts: [number, number][]) {
+  if (pts.length < 2) return pts.length ? `M${pts[0][0]},${pts[0][1]}` : '';
+  const c = (v: number) => Math.min(98, Math.max(2, v)).toFixed(2);
+  let d = `M${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [p0, p1, p2, p3] = [pts[i - 1] ?? pts[i], pts[i], pts[i + 1], pts[i + 2] ?? pts[i + 1]];
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(2)},${c(p1[1] + (p2[1] - p0[1]) / 6)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(2)},${c(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`;
+  }
+  return d;
 }

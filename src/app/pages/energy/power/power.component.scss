@@ -15,19 +15,81 @@
   order: 3;
   align-self: start;
 }
+/* Schmal stehen Strompreis und Hochrechnung einzeln im Raster der Seite */
+.side {
+  display: contents;
+}
 .price-stats {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 8px 24px;
 }
-.hours.price-bars {
-  height: 72px;
+.price-card .now > b {
+  font-size: 36px;
 }
-@media (min-width: 768px) {
-  .year {
-    align-self: start;
-    max-height: 100%;
+.year:not(.open) .bill-result > b {
+  font-size: 28px;
+}
+/* Preis je Stunde als weiche Kurve; die billigste Stunde gruen, die teuerste rot, die laufende blau */
+.price-card {
+  display: flex;
+  flex-direction: column;
+}
+.price-plot {
+  position: relative;
+  height: 64px;
+  margin-top: 8px;
+  touch-action: pan-y;
+}
+.price-card.open .price-plot {
+  height: 140px;
+}
+.price-area {
+  fill: color-mix(in srgb, var(--wd-blue) 12%, transparent);
+}
+.price-line {
+  fill: none;
+  stroke: var(--wd-blue);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.dot.green {
+  background: var(--wd-green);
+}
+.dot.red {
+  background: var(--wd-red);
+}
+/* Anteil eines Geraets am Verbrauch, in seiner Farbe aus dem Balken der Karte: schmal unter dem Namen, breit in einer
+   eigenen Spalte zwischen Name und Menge */
+.what {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar.share {
+  display: block;
+  max-width: 220px;
+  height: 4px;
+  margin-top: 5px;
+}
+.load-col {
+  container-type: inline-size;
+}
+@container (min-width: 560px) {
+  .load .grow {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .load .what {
+    flex: 0 0 240px;
+  }
+  .load .bar.share {
+    flex: 1;
+    max-width: none;
+    height: 6px;
+    margin: 0 8px 0 0;
   }
 }
 .now {
@@ -594,19 +656,38 @@ dialog.marks {
   .loads-card {
     grid-area: loads;
   }
-  .price-card {
-    grid-area: price;
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Neben Verlauf und Geraeten, so hoch wie beide; reicht die Hoehe nicht, scrollt die Spalte in sich */
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
-  .year {
-    grid-area: year;
+
+  .side > .card {
+    flex: none;
+    align-self: stretch;
   }
+  /* Die offene Karte (sonst die Hochrechnung) reicht bis unten, so schliesst die Spalte mit den Geraeten ab;
+     beim Strompreis waechst dann die Kurve */
+  .side > .open,
+  .side:not(:has(> .open)) > .year {
+    flex: 1 0 auto;
+  }
+  .price-card.open .price-plot {
+    flex: 1;
+    min-height: 140px;
+  }
+
   .plot {
     flex: 1;
     height: auto;
     min-height: 160px;
   }
-  .loads-card,
-  .year {
+  .loads-card {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

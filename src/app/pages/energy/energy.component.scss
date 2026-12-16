@@ -75,15 +75,9 @@
     grid-template-rows: auto minmax(0, max-content);
     align-content: start;
     grid-template-areas:
-      'chart year'
-      'loads year';
+      'chart side'
+      'loads side';
     align-items: stretch;
-  }
-  /* Mit dynamischem Tarif steht der Strompreis neben dem Verlauf, die Hochrechnung darunter */
-  .grid.power:has(> wd-power.priced) {
-    grid-template-areas:
-      'chart price'
-      'loads year';
   }
   wd-utilities {
     flex: 1;

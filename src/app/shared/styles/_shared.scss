@@ -424,6 +424,29 @@ select {
 .bar > .blue {
   background: var(--wd-blue);
 }
+// Anteil eines Geraets: dieselben Farben wie im Balken nach Geraeten (.split)
+.bar > [class*='tone-'] {
+  background: color-mix(in srgb, var(--tone) 60%, var(--wd-surface));
+}
+.bar > .ld {
+  background: var(--wd-muted);
+}
+.bar > .ld-base {
+  background: var(--wd-line-strong);
+}
+.bar > .ld-rest {
+  background: var(--wd-line);
+}
+// Karte, die bei Tippen aufklappt: Knopf mit Pfeil in der Titelzeile, der Pfeil zeigt nach unten, wenn sie offen ist
+.fold {
+  cursor: pointer;
+}
+.fold-btn wd-icon {
+  transition: transform 0.2s ease;
+}
+.fold-card.open .fold-btn wd-icon {
+  transform: rotate(90deg);
+}
 // Senkrechter Balken je Tag oder Monat: grauer Hintergrund, gefuellt bis --level, der aktuelle oder gewaehlte blau
 .col-bar {
   display: flex;
@@ -438,13 +461,6 @@ select {
   width: 100%;
   height: var(--level, 0%);
   background: var(--wd-muted);
-}
-// Einzelne Balken hervorgehoben (Preis je Stunde: billigste gruen, teuerste rot); der aktuelle bleibt blau
-.col-bar > .fill.green {
-  background: var(--wd-green);
-}
-.col-bar > .fill.red {
-  background: var(--wd-red);
 }
 .col-bar.on > .fill,
 .col-bar.sel > .fill {

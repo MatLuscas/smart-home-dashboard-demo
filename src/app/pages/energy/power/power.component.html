@@ -25,9 +25,8 @@
       <div class="summary">
         <div class="now">
           @if (now(); as n) {
-            <b class="num" [class]="n.level">{{ n.value }}</b><span class="muted unit">{{
-              n.unit
-            }}</span>
+            <b class="num" [class]="n.level">{{ n.value }}</b
+            ><span class="muted unit">{{ n.unit }}</span>
           } @else {
             <span class="muted">Stromzähler nicht erreichbar</span>
           }
@@ -66,7 +65,8 @@
             <figure [attr.aria-label]="'Leistung, ' + c.summary">
               <figcaption>
                 @if (split()?.picked; as p) {
-                  <b>{{ p.name }}</b><span class="muted small num"
+                  <b>{{ p.name }}</b
+                  ><span class="muted small num"
                     >{{ p.value }} · {{ p.cost }}{{ p.share ? ' · ' + p.share : '' }}</span
                   >
                 } @else {
@@ -144,9 +144,11 @@
         } @else if (period(); as pd) {
           <div class="hour-head small">
             @if (pd.picked; as b) {
-              <b>{{ b.label }}</b><span class="muted num">{{ b.value }}</span>
+              <b>{{ b.label }}</b
+              ><span class="muted num">{{ b.value }}</span>
             } @else {
-              <b>{{ pd.title }}</b><span class="muted num">{{ pd.total }}</span>
+              <b>{{ pd.title }}</b
+              ><span class="muted num">{{ pd.total }}</span>
             }
           </div>
           <div
@@ -278,16 +280,21 @@
                       ><wd-icon [name]="r.icon" [size]="16"
                     /></span>
                     <span class="grow"
-                      >{{ r.name }}
-                      @if (r.live) {
-                        <span class="pill blue sm">{{ r.live }}</span>
-                      }
-                      @if (r.detail) {
-                        <span class="muted small num block">{{ r.detail }}</span>
-                      }
-                      @for (x of r.lines; track $index) {
-                        <span class="muted small num block">{{ x }}</span>
-                      }
+                      ><span class="what"
+                        >{{ r.name }}
+                        @if (r.live) {
+                          <span class="pill blue sm">{{ r.live }}</span>
+                        }
+                        @if (r.detail) {
+                          <span class="muted small num block">{{ r.detail }}</span>
+                        }
+                        @for (x of r.lines; track $index) {
+                          <span class="muted small num block">{{ x }}</span>
+                        }
+                      </span>
+                      <span class="bar share"
+                        ><span [class]="shareTone(r.id)" [style.--level.%]="r.w"></span
+                      ></span>
                     </span>
                     <span class="val"
                       ><b class="num">{{ r.value }}</b>
@@ -347,10 +354,15 @@
                     ><wd-icon [name]="r.icon" [size]="16"
                   /></span>
                   <span class="grow"
-                    >{{ r.name }}
-                    @if (r.detail) {
-                      <span class="muted small num block">{{ r.detail }}</span>
-                    }
+                    ><span class="what"
+                      >{{ r.name }}
+                      @if (r.detail) {
+                        <span class="muted small num block">{{ r.detail }}</span>
+                      }
+                    </span>
+                    <span class="bar share"
+                      ><span [class]="shareTone(r.id)" [style.--level.%]="r.w"></span
+                    ></span>
                   </span>
                   <b class="num">{{ r.value }}</b>
                   <span class="muted num cost">{{ r.cost }}</span>
@@ -364,142 +376,189 @@
   </section>
 </div>
 
-@if (prices(); as pr) {
-  <section class="card price-card" aria-label="Strompreis">
-    <div class="card-title">
-      <h2>Strompreis</h2>
-      @if (pr.hasTomorrow) {
-        <div class="seg" role="group" aria-label="Tag">
-          <button type="button" [class.on]="!pr.tomorrow" (click)="showPriceDay('today')">
-            Heute
-          </button>
-          <button type="button" [class.on]="pr.tomorrow" (click)="showPriceDay('tomorrow')">
-            Morgen
-          </button>
-        </div>
-      }
-    </div>
-    <div class="price-stats">
-      @if (pr.now; as n) {
-        <div class="stat">
-          <div class="now">
-            <b class="num" [class]="n.level">{{ n.value }}</b><span class="muted unit">ct</span>
-          </div>
-          <span class="muted small num">bis {{ n.until }}</span>
-        </div>
-      }
-      <div class="stat">
-        <span class="muted small">Am günstigsten</span><b class="num">{{ pr.low.value }}</b
-        ><span class="muted small num">{{ pr.low.when }}</span>
-      </div>
-      <div class="stat">
-        <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
-        ><span class="muted small num">{{ pr.high.when }}</span>
-      </div>
-    </div>
-    <div class="hour-head small">
-      @if (pr.picked; as b) {
-        <b>{{ b.label }}</b><span class="muted num">{{ b.value }}</span>
-      } @else {
-        <b>{{ pr.title }}</b><span class="muted num">{{ pr.mean }}</span>
-      }
-    </div>
-    <div
-      class="hours price-bars col-chart"
-      role="group"
-      aria-label="Preis je Stunde"
-      (mouseleave)="pricePick.set(null)"
+<!-- Breit rechts neben Verlauf und Geraeten: Strompreis und Hochrechnung, klein; Antippen klappt eine auf -->
+<div class="side">
+  @if (prices(); as pr) {
+    <section
+      class="card fold-card price-card"
+      [class.open]="opened() === 'price'"
+      aria-label="Strompreis"
     >
-      @for (b of pr.bars; track b.key) {
+      <div class="card-title">
+        <h2>Strompreis</h2>
+        @if (opened() === 'price' && pr.hasTomorrow) {
+          <div class="seg" role="group" aria-label="Tag">
+            <button type="button" [class.on]="!pr.tomorrow" (click)="showPriceDay('today')">
+              Heute
+            </button>
+            <button type="button" [class.on]="pr.tomorrow" (click)="showPriceDay('tomorrow')">
+              Morgen
+            </button>
+          </div>
+        }
         <button
           type="button"
-          class="hour col-bar"
-          [class.on]="b.now"
-          [class.sel]="pricePick() === b.i"
-          [attr.aria-label]="b.label + ': ' + b.value"
-          (mouseenter)="pricePick.set(b.i)"
-          (click)="pricePick.set(b.i)"
+          class="btn sm icon fold-btn"
+          [attr.aria-expanded]="opened() === 'price'"
+          [attr.aria-label]="
+            opened() === 'price' ? 'Strompreis zuklappen' : 'Strompreis aufklappen'
+          "
+          (click)="fold('price')"
         >
-          <span class="fill" [class]="b.tone" [style.--level.%]="b.level"></span>
+          <wd-icon name="chevron" [size]="16" />
         </button>
-      }
-    </div>
-    <div class="axis-days col-axis muted small" aria-hidden="true">
-      @for (b of pr.bars; track b.key) {
-        <span>{{ b.axis }}</span>
-      }
-    </div>
-  </section>
-}
-
-<section class="card year" aria-label="Strom pro Jahr">
-  <div class="card-title">
-    <h2>Pro Jahr</h2>
-    <button type="button" class="btn sm outline" (click)="openTariff(dlg)">Tarif</button>
-  </div>
-  @if (bill(); as b) {
-    <div class="bill-result">
-      @if (b.hasPrepay) {
-        <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
-        <span class="pill sm" [class.green]="b.gain" [class.red]="!b.gain">{{
-          b.gain ? 'Guthaben' : 'Nachzahlung'
-        }}</span>
-      } @else {
-        <b class="num">{{ b.result }}</b>
-      }
-      <span class="muted small">{{ b.basis }}</span>
-    </div>
-    @if (b.hasPrepay) {
-      <div class="split-head">
-        <b>Abschlag</b><b class="num">{{ b.prepaid }}</b>
       </div>
-      <div class="split" role="img" [attr.aria-label]="'Abschlag ' + b.prepaid">
-        @for (p of b.paidBar; track p.kind) {
-          <span [class]="p.kind" [style.--w.%]="p.w"></span>
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
+      <div class="fold price-stats" (click)="fold('price')">
+        @if (pr.now; as n) {
+          <div class="stat">
+            <div class="now">
+              <b class="num" [class]="n.level">{{ n.value }}</b
+              ><span class="muted unit">ct</span>
+            </div>
+            <span class="muted small num">bis {{ n.until }}</span>
+          </div>
+        }
+        <div class="stat">
+          <span class="muted small">Am günstigsten</span><b class="num">{{ pr.low.value }}</b
+          ><span class="muted small num">{{ pr.low.when }}</span>
+        </div>
+        @if (opened() === 'price') {
+          <div class="stat">
+            <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
+            ><span class="muted small num">{{ pr.high.when }}</span>
+          </div>
         }
       </div>
-      <div class="split-head">
-        <b>Kosten</b><b class="num">{{ b.cost }}</b>
-      </div>
-      <div class="split" role="img" [attr.aria-label]="'Kosten ' + b.cost">
-        @for (p of b.costBar; track p.kind) {
-          <span [class]="p.kind" [style.--w.%]="p.w"></span>
+      @if (opened() === 'price') {
+        <div class="hour-head small">
+          @if (pr.picked; as b) {
+            <b>{{ b.label }}</b
+            ><span class="muted num">{{ b.value }}</span>
+          } @else {
+            <b>{{ pr.title }}</b
+            ><span class="muted num">{{ pr.mean }}</span>
+          }
+        </div>
+      }
+      <div
+        class="price-plot"
+        role="img"
+        [attr.aria-label]="pr.title + ': ' + pr.low.value + ' bis ' + pr.high.value"
+        (pointermove)="pickPrice($event, pr.from)"
+        (pointerdown)="pickPrice($event, pr.from)"
+        (pointerleave)="pricePick.set(null)"
+      >
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path [attr.d]="pr.area" class="price-area" />
+          <path [attr.d]="pr.line" class="price-line" />
+        </svg>
+        @if (pr.picked; as b) {
+          <span class="cross" [style.--x.%]="b.x"></span>
+        }
+        @for (d of pr.dots; track d.tone) {
+          <span class="dot" [class]="d.tone" [style.--x.%]="d.x" [style.--y.%]="d.y"></span>
         }
       </div>
-    }
-    <div class="row-list bill-lines">
-      @for (l of b.lines; track l.name) {
-        <div class="bill-line">
-          <span class="sign num muted">{{ l.sign }}</span>
-          <span class="sw" [class]="l.kind"></span>
-          <span class="grow"
-            ><b>{{ l.name }}</b
-            ><span class="muted small num block">{{ l.detail }}</span></span
-          >
-          <b class="num">{{ l.value }}</b>
+      @if (opened() === 'price') {
+        <div class="x muted small" aria-hidden="true">
+          @for (t of pr.ticks; track t.x) {
+            <span class="x-label" [style.--x.%]="t.x">{{ t.label }}</span>
+          }
         </div>
       }
-      @if (b.hasPrepay) {
-        <div class="bill-line total">
-          <span class="sign num muted">=</span>
-          <span class="sw" [class]="b.gain ? 'gain' : 'loss'"></span>
-          <b class="grow">{{ b.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
-          <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
-        </div>
-      }
-    </div>
-    <div class="bill-stats">
-      <div class="stat">
-        <span class="muted small">Kosten</span><b class="num">{{ b.cost }}</b>
-      </div>
-      <div class="stat">
-        <span class="muted small">Passender Abschlag</span><b class="num">{{ b.fit }}</b>
-      </div>
-    </div>
-  } @else {
-    <div class="empty">Noch zu wenig Verlauf</div>
+    </section>
   }
-</section>
+
+  <section
+    class="card fold-card year"
+    [class.open]="opened() === 'year'"
+    aria-label="Strom pro Jahr"
+  >
+    <div class="card-title">
+      <h2>Pro Jahr</h2>
+      @if (opened() === 'year') {
+        <button type="button" class="btn sm outline" (click)="openTariff(dlg)">Tarif</button>
+      }
+      <button
+        type="button"
+        class="btn sm icon fold-btn"
+        [attr.aria-expanded]="opened() === 'year'"
+        [attr.aria-label]="opened() === 'year' ? 'Pro Jahr zuklappen' : 'Pro Jahr aufklappen'"
+        (click)="fold('year')"
+      >
+        <wd-icon name="chevron" [size]="16" />
+      </button>
+    </div>
+    @if (bill(); as b) {
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
+      <div class="fold" (click)="fold('year')">
+        <div class="bill-result">
+          @if (b.hasPrepay) {
+            <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+            <span class="pill sm" [class.green]="b.gain" [class.red]="!b.gain">{{
+              b.gain ? 'Guthaben' : 'Nachzahlung'
+            }}</span>
+          } @else {
+            <b class="num">{{ b.result }}</b>
+          }
+          <span class="muted small">{{ b.basis }}</span>
+        </div>
+      </div>
+      @if (opened() === 'year') {
+        @if (b.hasPrepay) {
+          <div class="split-head">
+            <b>Abschlag</b><b class="num">{{ b.prepaid }}</b>
+          </div>
+          <div class="split" role="img" [attr.aria-label]="'Abschlag ' + b.prepaid">
+            @for (p of b.paidBar; track p.kind) {
+              <span [class]="p.kind" [style.--w.%]="p.w"></span>
+            }
+          </div>
+          <div class="split-head">
+            <b>Kosten</b><b class="num">{{ b.cost }}</b>
+          </div>
+          <div class="split" role="img" [attr.aria-label]="'Kosten ' + b.cost">
+            @for (p of b.costBar; track p.kind) {
+              <span [class]="p.kind" [style.--w.%]="p.w"></span>
+            }
+          </div>
+        }
+        <div class="row-list bill-lines">
+          @for (l of b.lines; track l.name) {
+            <div class="bill-line">
+              <span class="sign num muted">{{ l.sign }}</span>
+              <span class="sw" [class]="l.kind"></span>
+              <span class="grow"
+                ><b>{{ l.name }}</b
+                ><span class="muted small num block">{{ l.detail }}</span></span
+              >
+              <b class="num">{{ l.value }}</b>
+            </div>
+          }
+          @if (b.hasPrepay) {
+            <div class="bill-line total">
+              <span class="sign num muted">=</span>
+              <span class="sw" [class]="b.gain ? 'gain' : 'loss'"></span>
+              <b class="grow">{{ b.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
+              <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+            </div>
+          }
+        </div>
+        <div class="bill-stats">
+          <div class="stat">
+            <span class="muted small">Kosten</span><b class="num">{{ b.cost }}</b>
+          </div>
+          <div class="stat">
+            <span class="muted small">Passender Abschlag</span><b class="num">{{ b.fit }}</b>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="empty">Noch zu wenig Verlauf</div>
+    }
+  </section>
+</div>
 
 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
 <dialog #dlg (click)="closeOnBackdrop($event, dlg)">
@@ -646,7 +705,8 @@
         @if (markPlot(); as mp) {
           <div class="plot mark-plot">
             <div class="y muted small">
-              <span>{{ mp.max }}</span><span>0</span>
+              <span>{{ mp.max }}</span
+              ><span>0</span>
             </div>
             <div
               class="area mark-area"
@@ -677,7 +737,8 @@
             >
               <wd-icon name="back" [size]="14" />
             </button>
-            <span class="grow">{{ mp.start }}</span><span>{{ mp.end }}</span>
+            <span class="grow">{{ mp.start }}</span
+            ><span>{{ mp.end }}</span>
             <button
               type="button"
               class="btn sm icon"
