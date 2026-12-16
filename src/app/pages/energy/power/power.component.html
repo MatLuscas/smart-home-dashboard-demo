@@ -428,12 +428,12 @@
             <span class="muted small num">{{ n.when }}</span>
           </div>
         }
-        <div class="stat">
-          <span class="muted small">Am günstigsten</span><b class="num">{{ pr.low.value }}</b
+        <div class="stat" role="group" aria-label="Am günstigsten">
+          <b class="num value"><span class="dot green"></span>{{ pr.low.value }}</b
           ><span class="muted small num">{{ pr.low.when }}</span>
         </div>
-        <div class="stat end">
-          <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
+        <div class="stat end" role="group" aria-label="Am teuersten">
+          <b class="num value"><span class="dot red"></span>{{ pr.high.value }}</b
           ><span class="muted small num">{{ pr.high.when }}</span>
         </div>
       </div>

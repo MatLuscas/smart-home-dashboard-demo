@@ -34,6 +34,19 @@
   grid-row: span 2;
   align-self: start;
 }
+/* Guenstigste und teuerste Stunde mit dem Punkt in ihrer Farbe aus der Kurve */
+.price-stats .value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.price-stats .value > .dot {
+  position: static;
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  box-shadow: none;
+}
 .price-stats > .stat:not(:first-child) {
   align-items: end;
   text-align: right;
