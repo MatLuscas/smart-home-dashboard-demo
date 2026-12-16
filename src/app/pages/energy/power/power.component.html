@@ -66,10 +66,8 @@
               <figcaption>
                 <!-- An einer roten Stelle erklaert die Zeile, warum; ein fest gewaehltes Geraet geht vor -->
                 @if (!sel() && tip()?.costly; as r) {
-                  <b class="bad">Teuer und viel</b
-                  ><span class="muted small num"
-                    >{{ r.when }} · {{ r.price }} · {{ r.use }} · {{ r.more }}</span
-                  >
+                  <b class="bad">{{ r.more }}</b
+                  ><span class="muted small num">{{ r.detail }}</span>
                 } @else if (split()?.picked; as p) {
                   <b>{{ p.name }}</b
                   ><span class="muted small num"

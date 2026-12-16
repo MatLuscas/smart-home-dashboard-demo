@@ -848,10 +848,8 @@ export class PowerComponent {
         tone: r.tone,
         left: ((r.a - from) / span) * 100,
         width: ((r.b - r.a) / span) * 100,
-        when: `${hm(r.a)}–${hm(r.b)}`,
-        price: `Ø ${cent(r.eur / r.kwh)}`,
-        use: `${kwh(r.kwh)} · ${euro(r.eur, 2)}`,
-        more: `${euro(r.eur - r.kwh * lo, 2)} mehr als bei ${cent(lo)}`,
+        more: `${euro(r.eur - r.kwh * lo, 2)} mehr bezahlt`,
+        detail: `${hm(r.a)}–${hm(r.b)} · ${kwh(r.kwh)} zu Ø ${cent(r.eur / r.kwh)} statt ${cent(lo)}`,
       }));
   });
 
