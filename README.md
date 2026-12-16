@@ -12,7 +12,7 @@ Ein eigenes Dashboard für Home Assistant, gebaut als Angular-App. Die echte Ver
 </p>
 <p>
   <img src="docs/screenshots/mobil-uebersicht.png" alt="Übersicht am Handy" width="24%">
-  <img src="docs/screenshots/mobil-energie.png" alt="Energie am Handy, dunkel" width="24%">
+  <img src="docs/screenshots/mobil-energie.png" alt="Energie am Handy" width="24%">
   <img src="docs/screenshots/mobil-haushalt.png" alt="Haushalt am Handy" width="24%">
   <img src="docs/screenshots/mobil-saugroboter.png" alt="Saugroboter am Handy, dunkel" width="24%">
 </p>
