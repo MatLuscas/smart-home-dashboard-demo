@@ -386,16 +386,6 @@
     >
       <div class="card-title">
         <h2>Strompreis</h2>
-        @if (opened() === 'price' && pr.hasTomorrow) {
-          <div class="seg" role="group" aria-label="Tag">
-            <button type="button" [class.on]="!pr.tomorrow" (click)="showPriceDay('today')">
-              Heute
-            </button>
-            <button type="button" [class.on]="pr.tomorrow" (click)="showPriceDay('tomorrow')">
-              Morgen
-            </button>
-          </div>
-        }
         <button
           type="button"
           class="btn sm icon fold-btn"
@@ -430,7 +420,7 @@
           </div>
         }
       </div>
-      @if (opened() === 'price') {
+      @if (opened() === 'price' || pr.picked) {
         <div class="hour-head small">
           @if (pr.picked; as b) {
             <b>{{ b.label }}</b
@@ -441,32 +431,34 @@
           }
         </div>
       }
-      <div
-        class="price-plot"
-        role="img"
-        [attr.aria-label]="pr.title + ': ' + pr.low.value + ' bis ' + pr.high.value"
-        (pointermove)="pickPrice($event, pr.from)"
-        (pointerdown)="pickPrice($event, pr.from)"
-        (pointerleave)="pricePick.set(null)"
-      >
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path [attr.d]="pr.area" class="price-area" />
-          <path [attr.d]="pr.line" class="price-line" />
-        </svg>
-        @if (pr.picked; as b) {
-          <span class="cross" [style.--x.%]="b.x"></span>
-        }
-        @for (d of pr.dots; track d.tone) {
-          <span class="dot" [class]="d.tone" [style.--x.%]="d.x" [style.--y.%]="d.y"></span>
-        }
-      </div>
-      @if (opened() === 'price') {
-        <div class="x muted small" aria-hidden="true">
-          @for (t of pr.ticks; track t.x) {
-            <span class="x-label" [style.--x.%]="t.x">{{ t.label }}</span>
-          }
+      <div #priceScroll class="price-scroll">
+        <div class="price-track" [style.--days]="pr.days">
+          <div
+            class="price-plot"
+            role="img"
+            [attr.aria-label]="pr.title + ': ' + pr.low.value + ' bis ' + pr.high.value"
+            (pointermove)="pickPrice($event, pr.start, pr.end)"
+            (pointerdown)="pickPrice($event, pr.start, pr.end)"
+            (pointerleave)="pricePick.set(null)"
+          >
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path [attr.d]="pr.area" class="price-area" />
+              <path [attr.d]="pr.line" class="price-line" />
+            </svg>
+            @if (pr.picked; as b) {
+              <span class="cross" [style.--x.%]="b.x"></span>
+            }
+            @for (d of pr.dots; track d.tone) {
+              <span class="dot" [class]="d.tone" [style.--x.%]="d.x" [style.--y.%]="d.y"></span>
+            }
+          </div>
+          <div class="x muted small" aria-hidden="true">
+            @for (t of pr.ticks; track t.x) {
+              <span class="x-label" [style.--x.%]="t.x">{{ t.label }}</span>
+            }
+          </div>
         </div>
-      }
+      </div>
       @if (opened() === 'price') {
         <div #priceList class="row-list price-list" role="list" aria-label="Preis je Stunde">
           @for (d of priceTable(); track d.key) {

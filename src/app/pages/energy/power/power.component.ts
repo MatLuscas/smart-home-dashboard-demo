@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
   effect,
+  untracked,
 } from '@angular/core';
 import { CostSettings, WASHER } from '../../../core/config';
 import { HassService } from '../../../core/hass.service';
@@ -1448,8 +1449,6 @@ export class PowerComponent {
     return slots.length ? slots.reduce((a, s) => a + s.price, 0) / slots.length : null;
   });
 
-  /** Tag der Preiskurve: heute oder, sobald die Preise feststehen, morgen */
-  protected readonly priceDay = signal<'today' | 'tomorrow'>('today');
   /** Angetippte Stunde der Preiskurve */
   protected readonly pricePick = signal<number | null>(null);
 
@@ -1463,54 +1462,67 @@ export class PowerComponent {
     if (!slots.length) return null;
     const now = Date.now();
     const day0 = today();
-    const day1 = nextDay(day0);
-    const hasTomorrow = slots.some((s) => s.from >= day1);
-    const tomorrow = hasTomorrow && this.priceDay() === 'tomorrow';
-    const from = tomorrow ? day1 : day0;
-    const to = nextDay(from);
+    // Alle bekannten Stunden am Stueck (heute, ab Mittag auch morgen), Preis als Mittel der Viertelstunden
+    const start = new Date(slots[0].from).setMinutes(0, 0, 0);
+    const end = slots[slots.length - 1].to;
     const hours: { t: number; v: number }[] = [];
-    for (let t = from; t < to; t += HOUR) {
+    for (let t = start; t < end; t += HOUR) {
       const xs = slots.filter((s) => s.from >= t && s.from < t + HOUR);
       if (xs.length) hours.push({ t, v: xs.reduce((a, s) => a + s.price, 0) / xs.length });
     }
-    if (!hours.length) return null;
-    const lo = Math.min(...hours.map((h) => h.v));
-    const hi = Math.max(...hours.map((h) => h.v));
+    // Bewertet wird, was noch kommt
+    const ahead = hours.filter((h) => h.t + HOUR > now);
+    if (!ahead.length) return null;
+    const all = hours.map((h) => h.v);
+    const top = Math.max(...all);
+    const bottom = Math.min(...all);
+    const lo = Math.min(...ahead.map((h) => h.v));
+    const hi = Math.max(...ahead.map((h) => h.v));
     const third = (hi - lo) / 3;
     const flat = hi - lo < 0.005;
-    const tone = (v: number) => (flat ? '' : v === lo ? 'green' : v === hi ? 'red' : '');
+    const min = ahead.find((h) => h.v === lo)!;
+    const max = ahead.find((h) => h.v === hi)!;
+    const day = (t: number) => (new Date(t).setHours(0, 0, 0, 0) === day0 ? '' : 'morgen ');
     const label = (t: number) =>
-      `${new Date(t).getHours()}–${new Date(t + HOUR).getHours() || 24} Uhr`;
-    // Je Stunde ein Punkt in ihrer Mitte (x in % des Tages, y in % von oben); billigste Stunde unten, teuerste oben
+      `${day(t)}${new Date(t).getHours()}–${new Date(t + HOUR).getHours() || 24} Uhr`;
+    const span = end - start;
+    // Je Stunde ein Punkt in ihrer Mitte (x in % der ganzen Spanne, y in % von oben)
     const bars = hours.map((h, i) => ({
       i,
       key: h.t,
       label: label(h.t),
       value: cent(h.v),
-      tone: tone(h.v),
       now: h.t <= now && h.t + HOUR > now,
-      x: ((h.t + HOUR / 2 - from) / (to - from)) * 100,
-      y: 88 - (flat ? 0.5 : (h.v - lo) / (hi - lo)) * 76,
+      x: ((h.t + HOUR / 2 - start) / span) * 100,
+      y: 88 - (top - bottom < 0.005 ? 0.5 : (h.v - bottom) / (top - bottom)) * 76,
     }));
+    const at = (t: number) => bars.find((b) => b.key === t)!;
     const line = smoothPath(bars.map((b) => [b.x, b.y]));
-    const first = bars[0]; const last = bars[bars.length - 1];
-    const area = `M0,100 L0,${first.y} L${first.x},${first.y} ${line.replace(/^M[^C]*/, '')} L100,${last.y} L100,100 Z`;
+    const first = bars[0];
+    const last = bars[bars.length - 1];
+    const curve = line.replace(/^M[^C]*/, '');
     const dots = [
-      ...(flat ? [] : [bars.find((b) => b.tone === 'green')!, bars.find((b) => b.tone === 'red')!]),
+      ...(flat ? [] : [{ ...at(min.t), tone: 'green' }, { ...at(max.t), tone: 'red' }]),
       ...bars.filter((b) => b.now).map((b) => ({ ...b, tone: 'blue' })),
     ].map((b) => ({ x: b.x, y: b.y, tone: b.tone }));
-    const ticks = [6, 12, 18].map((h) => ({ x: (h / 24) * 100, label: `${h}:00` }));
-    const min = hours.find((h) => h.v === lo)!;
-    const max = hours.find((h) => h.v === hi)!;
+    // Alle 6 Stunden eine Marke, um Mitternacht der Wochentag
+    const ticks: { x: number; label: string }[] = [];
+    for (let t = start; t <= end; t += HOUR) {
+      const h = new Date(t).getHours();
+      if (h % 6 === 0 && t > start && t < end) {
+        ticks.push({ x: ((t - start) / span) * 100, label: h === 0 ? WEEKDAY.format(t).slice(0, 2) : `${h}:00` });
+      }
+    }
     const cur = slots.find((s) => s.from <= now && s.to > now);
-    const mean = hours.reduce((a, h) => a + h.v, 0) / hours.length;
+    const mean = ahead.reduce((a, h) => a + h.v, 0) / ahead.length;
     const picked = this.pricePick();
     return {
-      hasTomorrow,
-      tomorrow,
-      from,
-      line: `M${first.x},${first.y} ${line.replace(/^M[^C]*/, '')}`,
-      area,
+      start,
+      end,
+      // So viele Tage breit: sichtbar ist immer einer, der Rest scrollt seitlich
+      days: Math.max(1, span / DAY),
+      line: `M${first.x},${first.y} ${curve}`,
+      area: `M0,100 L0,${first.y} L${first.x},${first.y} ${curve} L100,${last.y} L100,100 Z`,
       dots,
       ticks,
       bars,
@@ -1522,7 +1534,7 @@ export class PowerComponent {
             until: hm(cur.to),
           }
         : null,
-      title: tomorrow ? 'Morgen' : 'Heute',
+      title: 'Ab jetzt',
       mean: `Ø ${cent(mean)}`,
       low: { value: cent(lo), when: label(min.t) },
       high: { value: cent(hi), when: label(max.t) },
@@ -1576,12 +1588,23 @@ export class PowerComponent {
   });
 
   /** Stunde unter Finger oder Maus im Preisgraphen */
-  protected pickPrice(e: PointerEvent, from: number) {
+  protected pickPrice(e: PointerEvent, start: number, end: number) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const h = Math.min(23, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 24)));
-    const i = this.prices()?.bars.findIndex((b) => b.key === from + h * HOUR) ?? -1;
+    const t = start + Math.floor((((e.clientX - r.left) / r.width) * (end - start)) / HOUR) * HOUR;
+    const i = this.prices()?.bars.findIndex((b) => b.key === t) ?? -1;
     this.pricePick.set(i < 0 ? null : i);
   }
+
+  /** Die Preiskurve beginnt zwei Stunden vor jetzt, so reicht sie ohne Scrollen bis etwa zum naechsten Mittag */
+  private readonly priceScroll = viewChild<ElementRef<HTMLElement>>('priceScroll');
+  private readonly scrollCurve = effect(() => {
+    const el = this.priceScroll()?.nativeElement;
+    const pr = untracked(() => this.prices());
+    if (!el || !pr) return;
+    requestAnimationFrame(() => {
+      el.scrollLeft = ((Date.now() - 2 * HOUR - pr.start) / (pr.end - pr.start)) * el.scrollWidth;
+    });
+  });
 
   /** Aufgeklappte Karte rechts, hoechstens eine; zu Beginn die Hochrechnung */
   protected readonly opened = signal<'price' | 'year' | null>('year');
@@ -1593,11 +1616,6 @@ export class PowerComponent {
   /** Farbe des Anteilsbalkens in der Geraeteliste, wie im Balken darueber */
   protected shareTone(id: string) {
     return id === BASE_ID ? 'ld-base' : id === 'rest' ? 'ld-rest' : (this.tones()[id] ?? 'ld');
-  }
-
-  protected showPriceDay(d: 'today' | 'tomorrow') {
-    this.priceDay.set(d);
-    this.pricePick.set(null);
   }
 
   protected readonly bill = computed(() => {

@@ -36,10 +36,22 @@
   display: flex;
   flex-direction: column;
 }
+/* Die Kurve ist so viele Tage breit, wie Preise bekannt sind; sichtbar ist einer, der Rest scrollt seitlich */
+.price-scroll {
+  margin-top: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.price-scroll::-webkit-scrollbar {
+  display: none;
+}
+.price-track {
+  width: calc(var(--days, 1) * 100%);
+}
 .price-plot {
   position: relative;
   height: 64px;
-  margin-top: 8px;
   touch-action: pan-y;
 }
 .price-card.open .price-plot {
