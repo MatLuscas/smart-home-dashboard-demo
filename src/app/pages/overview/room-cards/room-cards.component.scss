@@ -13,7 +13,8 @@
   gap: 4px;
   padding: 16px;
   border-radius: 20px;
-  @include shared.glass;
+  background: var(--wd-surface);
+  border: 1px solid var(--wd-surface);
   text-align: left;
   min-height: 150px;
   transition:

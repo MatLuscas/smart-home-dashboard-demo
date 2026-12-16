@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -122,7 +121,6 @@ export class PowerComponent {
   protected readonly ha = inject(HassService);
   private readonly svc = inject(MetersService);
   private readonly power = inject(PowerService);
-  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly price = this.power.price;
   protected readonly draft = signal<Tariff[] | null>(null);
   protected readonly saving = signal(false);
@@ -798,7 +796,8 @@ export class PowerComponent {
 
   /**
    * Preis und Verbrauch zusammen, als Streifen unter dem Verlauf, je Viertelstunde: rot, wo es teuer war und viel lief.
-   * Teuer ist das obere Drittel der Preise im Ausschnitt, viel mindestens 300 W ueber dem Grundverbrauch. Nur im
+   * Teuer ist das obere Drittel der Preise im Ausschnitt, viel mindestens 300 W ueber dem Grundverbrauch, und es
+   * kostete mindestens 10 ct mehr als zum guenstigsten Preis. Nur im
    * dynamischen Tarif, sonst ist der Preis immer gleich.
    */
   protected readonly costStrip = computed(() => {
@@ -841,15 +840,16 @@ export class PowerComponent {
       } else runs.push({ a: c.a, b: c.b, tone: t, kwh: e, eur: e * c.p });
     }
     // Erklaerung beim Antippen: wann, Preis im Schnitt, Verbrauch, Kosten und was es zum guenstigsten Preis gekostet haette
+    // Unter 10 ct mehr lohnt kein Hinweis
     return runs
-      .filter((r) => r.tone)
+      .filter((r) => r.tone && r.eur - r.kwh * lo >= 0.1)
       .map((r) => ({
         key: `${r.tone}${r.a}`,
         tone: r.tone,
         left: ((r.a - from) / span) * 100,
         width: ((r.b - r.a) / span) * 100,
         more: `${euro(r.eur - r.kwh * lo, 2)} mehr bezahlt`,
-        detail: `${hm(r.a)}–${hm(r.b)} · ${kwh(r.kwh)} zu Ø ${cent(r.eur / r.kwh)} statt ${cent(lo)}`,
+        detail: `${hm(r.a)}–${hm(r.b)} · ${kwh(r.kwh)} zu Ø ${cent(r.eur / r.kwh)}`,
       }));
   });
 
@@ -1549,11 +1549,16 @@ export class PowerComponent {
       `${day(t)}${new Date(t).getHours()}–${new Date(t + HOUR).getHours() || 24} Uhr`;
     const span = end - start;
     // Je Stunde ein Punkt in ihrer Mitte (x in % der ganzen Spanne, y in % von oben)
+    const level = (v: number) =>
+      flat ? '' : v <= lo + third ? 'watt-low' : v >= hi - third ? 'watt-peak' : '';
     const bars = hours.map((h, i) => ({
       i,
       key: h.t,
       label: label(h.t),
       value: cent(h.v),
+      num: decimal(h.v * 100, 1),
+      level: level(h.v),
+      when: label(h.t),
       now: h.t <= now && h.t + HOUR > now,
       x: ((h.t + HOUR / 2 - start) / span) * 100,
       y: 88 - (top - bottom < 0.005 ? 0.5 : (h.v - bottom) / (top - bottom)) * 76,
@@ -1589,13 +1594,7 @@ export class PowerComponent {
       ticks,
       bars,
       picked: picked === null ? null : (bars[picked] ?? null),
-      now: cur
-        ? {
-            value: decimal(cur.price * 100, 1),
-            level: flat ? '' : cur.price <= lo + third ? 'watt-low' : cur.price >= hi - third ? 'watt-peak' : '',
-            until: hm(cur.to),
-          }
-        : null,
+      now: cur ? { num: decimal(cur.price * 100, 1), level: level(cur.price), when: `bis ${hm(cur.to)}` } : null,
       title: 'Ab jetzt',
       mean: `Ø ${cent(mean)}`,
       low: { value: cent(lo), when: label(min.t) },
@@ -1644,6 +1643,7 @@ export class PowerComponent {
   /** Beim Aufklappen steht die laufende Stunde oben in der Liste */
   private readonly priceList = viewChild<ElementRef<HTMLElement>>('priceList');
   private readonly scrollPrices = effect(() => {
+    if (this.opened() !== 'price') return;
     const el = this.priceList()?.nativeElement;
     const row = el?.querySelector<HTMLElement>('.cur');
     if (el && row) el.scrollTop = row.offsetTop - el.offsetTop - 28;
@@ -1671,17 +1671,8 @@ export class PowerComponent {
   /** Aufgeklappte Karte rechts, hoechstens eine; zu Beginn die Hochrechnung */
   protected readonly opened = signal<'price' | 'year' | null>('year');
   protected fold(card: 'price' | 'year') {
-    const apply = () => {
-      this.opened.set(this.opened() === card ? null : card);
-      this.pricePick.set(null);
-    };
-    // Weicher Uebergang: die Karten wachsen und schrumpfen, was dazukommt oder wegfaellt, blendet
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!document.startViewTransition || still) return apply();
-    document.startViewTransition(() => {
-      apply();
-      this.cdr.detectChanges();
-    });
+    this.opened.set(this.opened() === card ? null : card);
+    this.pricePick.set(null);
   }
 
   /** Farbe des Anteilsbalkens in der Geraeteliste, wie im Balken darueber */

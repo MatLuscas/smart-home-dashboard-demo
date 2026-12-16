@@ -19,11 +19,37 @@
 .side {
   display: contents;
 }
+/* Preis jetzt links; am guenstigsten und am teuersten rechts, schmal untereinander, breit nebeneinander mit dem
+   teuersten am Rand */
+.price-card {
+  container-type: inline-size;
+}
 .price-stats {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: end;
-  gap: 8px 24px;
+  gap: 8px 16px;
+}
+.price-stats > .stat:first-child {
+  grid-row: span 2;
+  align-self: start;
+}
+.price-stats > .stat:not(:first-child) {
+  align-items: end;
+  text-align: right;
+}
+@container (min-width: 360px) {
+  .price-stats {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px 24px;
+  }
+  .price-stats > .stat:first-child {
+    grid-row: auto;
+  }
+  .price-stats > .stat:nth-child(2) {
+    align-items: start;
+    text-align: left;
+  }
 }
 .price-card .now > b {
   font-size: 36px;
@@ -53,13 +79,14 @@
   position: relative;
   height: 64px;
   touch-action: pan-y;
+  transition: height 0.3s ease;
 }
 .price-card.open .price-plot {
   height: 110px;
 }
 /* Aufgeklappt: jede Stunde als Zeile, die Liste scrollt in sich, der Tag bleibt oben stehen */
 .price-list {
-  max-height: 320px;
+  max-height: 280px;
   margin-top: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -712,28 +739,10 @@ dialog.marks {
     overscroll-behavior: contain;
   }
 
+  /* Jede Karte so hoch wie ihr Inhalt, zugeklappt bleibt darunter frei */
   .side > .card {
     flex: none;
     align-self: stretch;
-  }
-  /* Die offene Karte (sonst die Hochrechnung) reicht bis unten, so schliesst die Spalte mit den Geraeten ab;
-     beim Strompreis waechst dann die Kurve */
-  .side > .open,
-  .side:not(:has(> .open)) > .year {
-    flex: 1 0 auto;
-  }
-  /* Aufgeklappt fuellt die Liste der Stunden den Rest der Spalte */
-  .side > .price-card.open {
-    flex: 1 1 0;
-    min-height: 420px;
-  }
-  .price-card.open .price-plot {
-    flex: none;
-  }
-  .price-list {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
   }
 
   .plot {
@@ -840,20 +849,14 @@ dialog.marks {
     height: 0;
     margin-bottom: -20px;
   }
-  /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante. Angeheftet ist sie
-     deckend statt Glas, sonst schiene die Liste durch; was darueber durchlaeuft, verdeckt ein Schatten in der Farbe der
-     Seite. Nur angeheftet, sonst stuende der Schatten als Kasten vor dem farbigen Hintergrund */
+  /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante; was darunter
+     durchlaeuft, verdeckt ein Schatten in der Farbe der Seite */
   .chart-card {
     position: sticky;
     top: -16px;
     z-index: 3;
+    box-shadow: 0 -30px 0 6px var(--wd-bg);
     transition: padding 0.25s ease;
-  }
-  .chart-card.compact {
-    background: var(--wd-surface);
-    box-shadow:
-      0 -30px 0 6px var(--wd-bg),
-      var(--wd-card-shadow);
   }
   .chart-card > .card-title {
     max-height: 90px;
@@ -908,16 +911,29 @@ dialog.marks {
     height: 84px;
   }
 }
-// Was beim Aufklappen dazukommt, blendet weich ein
-@keyframes wd-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+/* Was aufklappt, faehrt aus und wieder ein: die Hoehe waechst von 0 auf den Inhalt, dabei blendet er ein */
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.25s ease;
 }
-.fold-card > :not(.card-title, .fold),
-.fade-in {
-  animation: wd-rise 0.28s ease;
+.fold-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold-card.open > .fold-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fold-card:not(.open) > .fold-body {
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.2s ease,
+    visibility 0s 0.3s;
 }
 // Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief
 .cost-strip {

@@ -416,39 +416,27 @@
           <wd-icon name="chevron" [size]="16" />
         </button>
       </div>
+      <!-- Der grosse Preis gilt jetzt; unter Finger oder Maus der Stunde in der Kurve -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
       <div class="fold price-stats" (click)="fold('price')">
-        @if (pr.now; as n) {
+        @if (pr.picked ?? pr.now; as n) {
           <div class="stat">
             <div class="now">
-              <b class="num" [class]="n.level">{{ n.value }}</b
+              <b class="num" [class]="n.level">{{ n.num }}</b
               ><span class="muted unit">ct</span>
             </div>
-            <span class="muted small num">bis {{ n.until }}</span>
+            <span class="muted small num">{{ n.when }}</span>
           </div>
         }
         <div class="stat">
           <span class="muted small">Am günstigsten</span><b class="num">{{ pr.low.value }}</b
           ><span class="muted small num">{{ pr.low.when }}</span>
         </div>
-        @if (opened() === 'price') {
-          <div class="stat fade-in">
-            <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
-            ><span class="muted small num">{{ pr.high.when }}</span>
-          </div>
-        }
-      </div>
-      @if (opened() === 'price' || pr.picked) {
-        <div class="hour-head small">
-          @if (pr.picked; as b) {
-            <b>{{ b.label }}</b
-            ><span class="muted num">{{ b.value }}</span>
-          } @else {
-            <b>{{ pr.title }}</b
-            ><span class="muted num">{{ pr.mean }}</span>
-          }
+        <div class="stat end">
+          <span class="muted small">Am teuersten</span><b class="num">{{ pr.high.value }}</b
+          ><span class="muted small num">{{ pr.high.when }}</span>
         </div>
-      }
+      </div>
       <div #priceScroll class="price-scroll">
         <div class="price-track" [style.--days]="pr.days">
           <div
@@ -477,21 +465,27 @@
           </div>
         </div>
       </div>
-      @if (opened() === 'price') {
-        <div #priceList class="row-list price-list" role="list" aria-label="Preis je Stunde">
-          @for (d of priceTable(); track d.key) {
-            <div class="price-day small" role="listitem">{{ d.name }}</div>
-            @for (r of d.rows; track r.key) {
-              <div class="price-row" role="listitem" [class.cur]="r.now" [class.past]="r.past">
-                <span class="grow num">{{ r.label }}</span>
-                <b class="num" [class.good]="r.tone === 'good'" [class.bad]="r.tone === 'bad'">{{
-                  r.value
-                }}</b>
-              </div>
+      <div class="fold-body">
+        <div>
+          <div class="hour-head small">
+            <b>{{ pr.title }}</b
+            ><span class="muted num">{{ pr.mean }}</span>
+          </div>
+          <div #priceList class="row-list price-list" role="list" aria-label="Preis je Stunde">
+            @for (d of priceTable(); track d.key) {
+              <div class="price-day small" role="listitem">{{ d.name }}</div>
+              @for (r of d.rows; track r.key) {
+                <div class="price-row" role="listitem" [class.cur]="r.now" [class.past]="r.past">
+                  <span class="grow num">{{ r.label }}</span>
+                  <b class="num" [class.good]="r.tone === 'good'" [class.bad]="r.tone === 'bad'">{{
+                    r.value
+                  }}</b>
+                </div>
+              }
             }
-          }
+          </div>
         </div>
-      }
+      </div>
     </section>
   }
 
@@ -530,55 +524,57 @@
           <span class="muted small">{{ b.basis }}</span>
         </div>
       </div>
-      @if (opened() === 'year') {
-        @if (b.hasPrepay) {
-          <div class="split-head">
-            <b>Abschlag</b><b class="num">{{ b.prepaid }}</b>
-          </div>
-          <div class="split" role="img" [attr.aria-label]="'Abschlag ' + b.prepaid">
-            @for (p of b.paidBar; track p.kind) {
-              <span [class]="p.kind" [style.--w.%]="p.w"></span>
-            }
-          </div>
-          <div class="split-head">
-            <b>Kosten</b><b class="num">{{ b.cost }}</b>
-          </div>
-          <div class="split" role="img" [attr.aria-label]="'Kosten ' + b.cost">
-            @for (p of b.costBar; track p.kind) {
-              <span [class]="p.kind" [style.--w.%]="p.w"></span>
-            }
-          </div>
-        }
-        <div class="row-list bill-lines">
-          @for (l of b.lines; track l.name) {
-            <div class="bill-line">
-              <span class="sign num muted">{{ l.sign }}</span>
-              <span class="sw" [class]="l.kind"></span>
-              <span class="grow"
-                ><b>{{ l.name }}</b
-                ><span class="muted small num block">{{ l.detail }}</span></span
-              >
-              <b class="num">{{ l.value }}</b>
-            </div>
-          }
+      <div class="fold-body">
+        <div>
           @if (b.hasPrepay) {
-            <div class="bill-line total">
-              <span class="sign num muted">=</span>
-              <span class="sw" [class]="b.gain ? 'gain' : 'loss'"></span>
-              <b class="grow">{{ b.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
-              <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+            <div class="split-head">
+              <b>Abschlag</b><b class="num">{{ b.prepaid }}</b>
+            </div>
+            <div class="split" role="img" [attr.aria-label]="'Abschlag ' + b.prepaid">
+              @for (p of b.paidBar; track p.kind) {
+                <span [class]="p.kind" [style.--w.%]="p.w"></span>
+              }
+            </div>
+            <div class="split-head">
+              <b>Kosten</b><b class="num">{{ b.cost }}</b>
+            </div>
+            <div class="split" role="img" [attr.aria-label]="'Kosten ' + b.cost">
+              @for (p of b.costBar; track p.kind) {
+                <span [class]="p.kind" [style.--w.%]="p.w"></span>
+              }
             </div>
           }
-        </div>
-        <div class="bill-stats">
-          <div class="stat">
-            <span class="muted small">Kosten</span><b class="num">{{ b.cost }}</b>
+          <div class="row-list bill-lines">
+            @for (l of b.lines; track l.name) {
+              <div class="bill-line">
+                <span class="sign num muted">{{ l.sign }}</span>
+                <span class="sw" [class]="l.kind"></span>
+                <span class="grow"
+                  ><b>{{ l.name }}</b
+                  ><span class="muted small num block">{{ l.detail }}</span></span
+                >
+                <b class="num">{{ l.value }}</b>
+              </div>
+            }
+            @if (b.hasPrepay) {
+              <div class="bill-line total">
+                <span class="sign num muted">=</span>
+                <span class="sw" [class]="b.gain ? 'gain' : 'loss'"></span>
+                <b class="grow">{{ b.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
+                <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
+              </div>
+            }
           </div>
-          <div class="stat">
-            <span class="muted small">Passender Abschlag</span><b class="num">{{ b.fit }}</b>
+          <div class="bill-stats">
+            <div class="stat">
+              <span class="muted small">Kosten</span><b class="num">{{ b.cost }}</b>
+            </div>
+            <div class="stat">
+              <span class="muted small">Passender Abschlag</span><b class="num">{{ b.fit }}</b>
+            </div>
           </div>
         </div>
-      }
+      </div>
     } @else {
       <div class="empty">Noch zu wenig Verlauf</div>
     }
