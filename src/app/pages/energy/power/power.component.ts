@@ -1453,8 +1453,9 @@ export class PowerComponent {
   protected readonly pricePick = signal<number | null>(null);
 
   /**
-   * Dynamischer Tarif: Preis jetzt und die Preiskurve je Stunde (Mittel ihrer Viertelstunden) fuer heute oder morgen. Gruen
-   * im billigsten Drittel des Tages, rot im teuersten, die laufende Stunde blau.
+   * Dynamischer Tarif: Preis jetzt und die Preiskurve je Stunde (Mittel ihrer Viertelstunden) fuer heute oder morgen. Die
+   * Balken sind grau, nur die billigste Stunde gruen und die teuerste rot, die laufende blau. Der Preis jetzt ist gruen im
+   * billigsten Drittel des Tages, rot im teuersten, dazwischen ohne Farbe.
    */
   protected readonly prices = computed(() => {
     const slots = this.power.slots();
@@ -1475,8 +1476,8 @@ export class PowerComponent {
     const lo = Math.min(...hours.map((h) => h.v));
     const hi = Math.max(...hours.map((h) => h.v));
     const third = (hi - lo) / 3;
-    const tone = (v: number) =>
-      hi - lo < 0.005 ? 'amber' : v <= lo + third ? 'green' : v >= hi - third ? 'red' : 'amber';
+    const flat = hi - lo < 0.005;
+    const tone = (v: number) => (flat ? '' : v === lo ? 'green' : v === hi ? 'red' : '');
     const label = (t: number) =>
       `${new Date(t).getHours()}–${new Date(t + HOUR).getHours() || 24} Uhr`;
     const bars = hours.map((h, i) => ({
@@ -1503,7 +1504,7 @@ export class PowerComponent {
       now: cur
         ? {
             value: decimal(cur.price * 100, 1),
-            level: `watt-${{ green: 'low', amber: 'mid', red: 'peak' }[tone(cur.price)]}`,
+            level: flat ? '' : cur.price <= lo + third ? 'watt-low' : cur.price >= hi - third ? 'watt-peak' : '',
             until: hm(cur.to),
           }
         : null,

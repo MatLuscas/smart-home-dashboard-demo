@@ -439,12 +439,9 @@ select {
   height: var(--level, 0%);
   background: var(--wd-muted);
 }
-// Gefaerbt nach Bewertung (Preis je Stunde): gut gruen, mittel bernstein, schlecht rot; der aktuelle bleibt blau
+// Einzelne Balken hervorgehoben (Preis je Stunde: billigste gruen, teuerste rot); der aktuelle bleibt blau
 .col-bar > .fill.green {
   background: var(--wd-green);
-}
-.col-bar > .fill.amber {
-  background: var(--wd-amber);
 }
 .col-bar > .fill.red {
   background: var(--wd-red);
