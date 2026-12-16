@@ -479,7 +479,7 @@ select {
 .fade-in {
   animation: wd-rise 0.28s ease;
 }
-// Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief, blass gruen bei guenstig und wenig
+// Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief
 .cost-strip {
   position: relative;
   height: 4px;
@@ -498,9 +498,6 @@ select {
 }
 .cost-strip > .bad {
   background: var(--wd-red);
-}
-.cost-strip > .low {
-  background: color-mix(in srgb, var(--wd-green) 45%, transparent);
 }
 // Senkrechter Balken je Tag oder Monat: grauer Hintergrund, gefuellt bis --level, der aktuelle oder gewaehlte blau
 .col-bar {

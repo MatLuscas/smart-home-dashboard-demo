@@ -840,14 +840,20 @@ dialog.marks {
     height: 0;
     margin-bottom: -20px;
   }
-  /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante; was darunter
-     durchlaeuft, verdeckt ein Schatten in der Farbe der Seite */
+  /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante. Angeheftet ist sie
+     deckend statt Glas, sonst schiene die Liste durch; was darueber durchlaeuft, verdeckt ein Schatten in der Farbe der
+     Seite. Nur angeheftet, sonst stuende der Schatten als Kasten vor dem farbigen Hintergrund */
   .chart-card {
     position: sticky;
     top: -16px;
     z-index: 3;
-    box-shadow: 0 -30px 0 6px var(--wd-bg);
     transition: padding 0.25s ease;
+  }
+  .chart-card.compact {
+    background: var(--wd-surface);
+    box-shadow:
+      0 -30px 0 6px var(--wd-bg),
+      var(--wd-card-shadow);
   }
   .chart-card > .card-title {
     max-height: 90px;

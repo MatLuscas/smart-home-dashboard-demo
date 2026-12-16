@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -121,6 +122,7 @@ export class PowerComponent {
   protected readonly ha = inject(HassService);
   private readonly svc = inject(MetersService);
   private readonly power = inject(PowerService);
+  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly price = this.power.price;
   protected readonly draft = signal<Tariff[] | null>(null);
   protected readonly saving = signal(false);
@@ -795,10 +797,9 @@ export class PowerComponent {
   });
 
   /**
-   * Preis und Verbrauch zusammen, als Streifen unter dem Verlauf, je Viertelstunde: rot, wo es teuer war und viel lief,
-   * blass gruen, wo es guenstig war und wenig lief. Teuer und guenstig sind das obere und untere Drittel der Preise im
-   * Ausschnitt; viel ist mindestens 300 W ueber dem Grundverbrauch, wenig hoechstens 100 W darueber. Nur im dynamischen
-   * Tarif, sonst ist der Preis immer gleich.
+   * Preis und Verbrauch zusammen, als Streifen unter dem Verlauf, je Viertelstunde: rot, wo es teuer war und viel lief.
+   * Teuer ist das obere Drittel der Preise im Ausschnitt, viel mindestens 300 W ueber dem Grundverbrauch. Nur im
+   * dynamischen Tarif, sonst ist der Preis immer gleich.
    */
   protected readonly costStrip = computed(() => {
     const g = this.geo();
@@ -826,11 +827,7 @@ export class PowerComponent {
     if (hi - lo < 0.005) return null;
     const third = (hi - lo) / 3;
     const tone = (c: (typeof cells)[number]) =>
-      c.p >= hi - third && c.w >= base + 300
-        ? 'bad'
-        : c.p <= lo + third && c.w <= base + 100
-          ? 'low'
-          : '';
+      c.p >= hi - third && c.w >= base + 300 ? 'bad' : '';
     // Gleiche Nachbarn zu einem Stueck zusammen
     const runs: { a: number; b: number; tone: string }[] = [];
     for (const c of cells) {
@@ -861,12 +858,16 @@ export class PowerComponent {
       .loads()
       .filter((l) => !l.group && l.spans.some((s) => s.from <= near.t && s.to >= near.t))
       .map((l) => l.icon);
+    const x0 = ((near.t - from) / span) * 100;
     return {
       x: (px(near.t) / W) * 100,
       y: (py(near.w) / H) * 100,
       value: watts(near.w),
       time: hm(near.t),
       price: this.power.slots().length ? cent(this.power.priceAt()(near.t)) : null,
+      costly: (this.costStrip() ?? []).some(
+        (r) => x0 >= r.left && x0 <= r.left + r.width,
+      ),
       icons,
     };
   });
@@ -1665,8 +1666,17 @@ export class PowerComponent {
   /** Aufgeklappte Karte rechts, hoechstens eine; zu Beginn die Hochrechnung */
   protected readonly opened = signal<'price' | 'year' | null>('year');
   protected fold(card: 'price' | 'year') {
-    this.opened.set(this.opened() === card ? null : card);
-    this.pricePick.set(null);
+    const apply = () => {
+      this.opened.set(this.opened() === card ? null : card);
+      this.pricePick.set(null);
+    };
+    // Weicher Uebergang: die Karten wachsen und schrumpfen, was dazukommt oder wegfaellt, blendet
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || still) return apply();
+    document.startViewTransition(() => {
+      apply();
+      this.cdr.detectChanges();
+    });
   }
 
   /** Farbe des Anteilsbalkens in der Geraeteliste, wie im Balken darueber */

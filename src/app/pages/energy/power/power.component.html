@@ -126,7 +126,10 @@
                     <span class="cross" [style.--x.%]="tip.x"></span>
                     <span class="dot" [style.--x.%]="tip.x" [style.--y.%]="tip.y"></span>
                     <span class="tip" [class.flip]="tip.x > 60" [style.--x.%]="tip.x"
-                      ><b>{{ tip.value }}</b> {{ tip.time }}{{ tip.price ? ' · ' + tip.price : '' }}
+                      ><b>{{ tip.value }}</b> {{ tip.time }}
+                      @if (tip.price) {
+                        · <span [class.bad]="tip.costly">{{ tip.price }}</span>
+                      }
                       @for (n of tip.icons; track $index) {
                         <wd-icon [name]="n" [size]="14" class="tip-ico" />
                       }
