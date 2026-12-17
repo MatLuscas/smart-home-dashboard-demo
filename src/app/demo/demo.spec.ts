@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { VACUUM } from '../core/config';
 import { readTrace, readZones } from '../core/vacuum-map';
 import { HassHost } from '../core/backend/hass-backend';
-import { DemoBackend } from './demo.backend';
+import { monthly } from '../core/meters.calc';
+import { DemoBackend, meterReadings } from './demo.backend';
 import { CAR, DemoHome } from './demo-home';
 import { cleaningRoute, mapFile } from './demo-vacuum';
 import { outsideTemp } from './demo-climate';
@@ -164,5 +165,18 @@ describe('Strom der Demo', () => {
     // Nur Stunden, in denen ein Geraet lief: morgens weniger als abends
     expect(r.partHours.length).toBeGreaterThan(5);
     expect(Object.values(r.hours).every((h) => h.length === 24)).toBe(true);
+  });
+});
+
+describe('Zaehlerstaende der Demo', () => {
+  it('liefert die Heizung monatlich, sonst bleibt der Verbrauch je Heizgradtag leer', () => {
+    const months = monthly(meterReadings('wohnung:heizung').map((r) => ({ t: r.start, state: r.state, sum: r.sum })), 24);
+    expect(months).toHaveLength(24);
+    expect(months.some((m) => m.rough)).toBe(false);
+    const by = (key: string) => months.filter((m) => m.key.endsWith(key)).map((m) => m.value);
+    expect(Math.min(...by('-01'))).toBeGreaterThan(Math.max(...by('-07')) * 5);
+    const year = months.slice(-12).reduce((a, m) => a + m.value, 0);
+    expect(year).toBeGreaterThan(3500);
+    expect(year).toBeLessThan(7000);
   });
 });

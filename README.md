@@ -104,7 +104,7 @@ Wichtig ist mir von Anfang an aber gewesen, dass der Code so geschrieben ist, da
 
 Angular 21 · TypeScript (Signals, zoneless) · SCSS · Home Assistant WebSocket API · Vitest · GitHub Actions
 
-- Über 20.000 Zeilen, 21 Test-Suites mit 148 Tests
+- Über 20.000 Zeilen, 21 Test-Suites mit 149 Tests
 - CI mit Lint, Tests, Typprüfung und Build, danach Deploy der Demo auf GitHub Pages
 - Die Demo (`src/app/demo/`) simuliert eine ganze Wohnung: Lichter, Stromverbrauch mit laufenden Geräten, ein ladendes E-Auto, den fahrenden Saugroboter. `?zeit=tag` oder `?zeit=abend` stellt die Tageszeit ein, `?seite=rooms|vacuum|energy|household` öffnet direkt eine Seite.
 

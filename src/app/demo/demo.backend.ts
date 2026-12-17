@@ -247,17 +247,22 @@ function forecast(hourly: boolean) {
   return out;
 }
 
-/** Abgelesene Zaehlerstaende: etwa einmal im Monat, seit zwei Jahren */
-function meterReadings(id: string) {
-  const perDay: Record<string, number> = { 'wohnung:kaltwasser': 0.19, 'wohnung:warmwasser': 0.07, 'wohnung:heizung': 14, 'wohnung:keller': 0.004, 'wohnung:garage': 0.002 };
-  const rare = id === 'wohnung:heizung' || id === 'wohnung:keller' || id === 'wohnung:garage';
+/**
+ * Abgelesene Zaehlerstaende seit zwei Jahren: Wasser und Heizung einmal im Monat, Keller und Garage halbjaehrlich. Ohne
+ * monatlichen Heizungsstand gaebe es keinen Verbrauch je Heizgradtag, der wird bei grob verteilten Monaten ausgelassen.
+ */
+export function meterReadings(id: string) {
+  const perDay: Record<string, number> = { 'wohnung:kaltwasser': 0.19, 'wohnung:warmwasser': 0.07, 'wohnung:heizung': 2.4, 'wohnung:keller': 0.004, 'wohnung:garage': 0.002 };
+  const rare = id === 'wohnung:keller' || id === 'wohnung:garage';
   const rows = [];
   const first = new Date(); first.setFullYear(first.getFullYear() - 2); first.setDate(1); first.setHours(12, 0, 0, 0);
   let state = id === 'wohnung:heizung' ? 18_200 : id === 'wohnung:kaltwasser' ? 412.4 : 156.8;
   let sum = 0;
   for (let d = new Date(first); d.getTime() < Date.now() - 3 * DAY; d.setMonth(d.getMonth() + (rare ? 6 : 1))) {
     const days = rare ? 182 : 30;
-    const season = id === 'wohnung:heizung' ? 1 + Math.cos(((d.getMonth() + 0.5) / 12) * 2 * Math.PI) : 1;
+    // Heizung: kWh je Grad unter 15 °C, dazu ein kleiner Rest im Sommer. Der Stand vom Monatsersten gehoert zum
+    // Vormonat, am kaeltesten ist es Ende Januar
+    const season = id === 'wohnung:heizung' ? 0.4 + Math.max(0, 4.2 + 9.2 * Math.cos(((d.getMonth() - 1) / 12) * 2 * Math.PI)) : 1;
     const used = perDay[id] * days * season * (0.85 + noise(d.getTime() / DAY) * 0.3);
     state += used; sum += used;
     rows.push({ start: d.getTime(), end: d.getTime() + HOUR, state: Math.round(state * 1000) / 1000, sum: Math.round(sum * 1000) / 1000 });
