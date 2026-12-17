@@ -13,7 +13,7 @@ const iso = (t: number) => new Date(t).toISOString();
 /** Watt der Lampen bei voller Helligkeit, fuer den simulierten Zaehler */
 const LAMP_W: Record<string, number> = {
   'light.stehlampe': 12, 'light.schnapsregal': 4, 'light.tisch': 18, 'light.glasschrank': 5, 'light.regal': 5, 'light.esszimmer_schrank': 5,
-  'switch.kuche_links': 9, 'switch.kuche_rechts': 9, 'light.router': 7, 'switch.lichterkette': 6, 'switch.lichterkette_balkon': 8,
+  'switch.kuchenlampe': 18, 'light.router': 7, 'switch.lichterkette': 6, 'switch.lichterkette_balkon': 8,
   'switch.deckenlicht_schlafzimmer': 30, 'switch.stehlampe_buro': 10, 'light.bett_links': 6, 'light.bett_rechts': 6,
 };
 
@@ -122,13 +122,12 @@ export class DemoHome {
     this.light('light.router', 'Flurlampe', true, 'dim', 110);
     this.light('light.bett_links', 'Bett links', false, 'color');
     this.light('light.bett_rechts', 'Bett rechts', false, 'color');
-    for (const [id, name, on] of [['switch.kuche_links', 'Küche links', true], ['switch.kuche_rechts', 'Küche rechts', false], ['switch.lichterkette', 'Lichterkette', evening],
+    for (const [id, name, on] of [['switch.kuchenlampe', 'Küchenlampe', true], ['switch.lichterkette', 'Lichterkette', evening],
       ['switch.lichterkette_balkon', 'Lichterkette Balkon', evening], ['switch.deckenlicht_schlafzimmer', 'Deckenlicht Schlafzimmer', false], ['switch.stehlampe_buro', 'Stehlampe Büro', false]] as [string, string, boolean][]) {
       this.set(id, on ? 'on' : 'off', { friendly_name: name }, now - 50 * MIN);
     }
     for (const r of ROOMS) this.set(r.toggle, 'off', { friendly_name: `${r.name} Licht`, supported_color_modes: ['onoff'] });
     this.set('binary_sensor.deckenlicht_bad', 'off', { friendly_name: 'Deckenlicht Bad', device_class: 'light' }, now - 25 * MIN);
-    this.set('binary_sensor.deckenlicht_kueche', 'on', { friendly_name: 'Deckenlicht Küche', device_class: 'light' }, now - 12 * MIN);
     this.set(LIGHT_ADAPTIVE, 'light.stehlampe, light.bett_links, light.bett_rechts', { friendly_name: 'Adaptives Licht' });
     this.set(LIGHT_ADAPTIVE_PAUSE, '', { friendly_name: 'Adaptiv ausgesetzt' });
     this.set('sensor.licht_adaptiv_kelvin', evening ? 2500 : 4200, { friendly_name: 'Adaptives Licht Weiß', unit_of_measurement: 'K' });
@@ -419,7 +418,7 @@ export class DemoHome {
     ev(now - 2 * HOUR - 12 * MIN, { entity_id: 'person.sam', state: 'not_home', name: 'Sam' });
     ev(now - 47 * MIN, { entity_id: 'binary_sensor.wohnungstur', state: 'on', name: 'Wohnungstür' });
     ev(now - 46 * MIN, { entity_id: 'binary_sensor.wohnungstur', state: 'off', name: 'Wohnungstür' });
-    ev(now - 12 * MIN, { entity_id: 'binary_sensor.deckenlicht_kueche', state: 'on', name: 'Deckenlicht Küche' });
+    ev(now - 12 * MIN, { entity_id: 'switch.kuchenlampe', state: 'on', name: 'Küchenlampe', context_user_id: DEMO_USER.id });
     for (const id of ['binary_sensor.balkon_tur', 'binary_sensor.schlafzimmer_fenster', 'binary_sensor.kuche_fenster', 'binary_sensor.buro_fenster']) {
       const name = String(this.attr(id, 'friendly_name'));
       for (const p of airings(id, at(3, 0, 0))) { ev(p.from, { entity_id: id, state: 'on', name }); ev(p.to, { entity_id: id, state: 'off', name }); }

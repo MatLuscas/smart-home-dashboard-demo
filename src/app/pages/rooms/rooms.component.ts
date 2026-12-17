@@ -72,7 +72,7 @@ export class RoomsComponent {
       return {
         ...r,
         moods: lit.length ? MOODS.map((m) => ({ ...m, active: lit.every((d) => Math.abs(d.level - m.pct) <= 8) })) : [], anyLow: r.batteries.some((b) => b.low),
-        count: on ? `${on} von ${r.devices.length + ceiling.length} an` : 'Aus',
+        count: !on ? 'Aus' : r.devices.length + ceiling.length === 1 ? 'An' : `${on} von ${r.devices.length + ceiling.length} an`,
         summary: [...r.speakers.map((s) => (s.playing ? `${s.name} spielt` : s.name)), ...(r.printer ? ['Drucker'] : []), ...(least ? [`Batterie ${least.level} %`] : [])].join(' · '),
       };
     }),

@@ -135,9 +135,6 @@ export interface CeilingLamp {
 export const CEILING_LAMPS: (CeilingLamp & { entity: string; x: number; y: number; glow?: boolean })[] = [
   { id: 'decke_bad', entity: 'binary_sensor.deckenlicht_bad', name: 'Deckenlicht Bad', room: 'Bad', w: 58, motion: 'binary_sensor.presence_45',
     maxMinutes: 120, fan: { w: 8, minMinutes: 2.5, maxMinutes: 7 }, x: 680, y: 470, glow: true },
-  // Drei Stufen (jedes Einschalten eine dunkler), gemessen 28 bis 34 W; der Kuechen-Melder sieht jedes Schalten
-  { id: 'decke_kueche', entity: 'binary_sensor.deckenlicht_kueche', name: 'Deckenlicht Küche', room: 'Küche', w: 31, lo: 24, hi: 40,
-    motion: 'binary_sensor.presence_46', maxMinutes: 240, near: ['switch.kuche_links', 'switch.kuche_rechts'], x: 680, y: 110, glow: true },
 ];
 
 /**

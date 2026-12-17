@@ -51,7 +51,7 @@ export const ROOMS: Room[] = [
   { id: 'wohnzimmer', name: 'Wohnzimmer', icon: 'sofa', toggle: 'light.wohnzimmer_licht', members: ['light.stehlampe', 'light.schnapsregal'] },
   { id: 'esszimmer', name: 'Esszimmer', icon: 'fork', toggle: 'light.esszimmer_licht',
     members: ['light.tisch', 'light.glasschrank', 'light.regal', 'light.esszimmer_schrank'] },
-  { id: 'kuche', name: 'Küche', icon: 'pot', toggle: 'light.kuche_licht', members: ['switch.kuche_links', 'switch.kuche_rechts'],
+  { id: 'kuche', name: 'Küche', icon: 'pot', toggle: 'light.kuche_licht', members: ['switch.kuchenlampe'],
     autoOff: 'input_boolean.kuche_automatisch_aus' },
   { id: 'flur', name: 'Flur', icon: 'hall', toggle: 'light.flur_licht', members: ['light.router', 'switch.lichterkette'] },
   // Deckenlicht bewusst nicht im Raumlicht: "Licht an" (Siri, Raum-Kachel) soll nur die Betten einschalten
@@ -75,7 +75,7 @@ export const LAMPS: Lamp[] = [
   { entity: 'light.router', label: 'Flurlampe', x: 29, y: 548 },
   { entity: 'switch.lichterkette', label: 'Lichterkette', x: 368, y: 975, icon: 'stringLights' },
   { entity: BALCONY_LIGHTS, label: 'Lichterkette Balkon', x: 270, y: -20, icon: 'stringLights', room: 'Balkon' },
-  { entity: 'light.kuche_licht', label: 'Küche', x: 585, y: 110, icon: 'ceiling' },
+  { entity: 'light.kuche_licht', label: 'Küche', x: 650, y: 110, icon: 'ceiling' },
   { entity: 'switch.deckenlicht_schlafzimmer', label: 'Deckenlicht Schlafzimmer', x: 650, y: 960, icon: 'ceiling' },
 ];
 
