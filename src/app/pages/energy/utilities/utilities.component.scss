@@ -68,7 +68,7 @@ section:only-of-type {
 /* So viele Kacheln je Zeile, wie mit Namen und Stand in einer Zeile passen */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
 }
 .tile.sel {
@@ -91,6 +91,62 @@ section:only-of-type {
 .year {
   margin-top: 8px;
   font-size: 13px;
+}
+.meters {
+  container-type: inline-size;
+}
+@container (min-width: 420px) and (max-width: 514px) {
+  .big {
+    font-size: 19px;
+  }
+}
+/* Alle Zaehler in einer Zeile, sobald sie knapp nebeneinander passen */
+@container (min-width: 515px) and (max-width: 797px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+  }
+  .tiles > .tile {
+    padding: 10px;
+  }
+  .name {
+    gap: 6px;
+  }
+  .big {
+    font-size: 18px;
+  }
+  .year {
+    font-size: 12px;
+  }
+  .word {
+    display: none;
+  }
+}
+/* iPad: Verbrauch und Kosten im Jahr stehen daneben in der Abrechnung */
+@container (min-width: 515px) and (max-width: 639px) {
+  .tiles > .tile {
+    padding: 10px 8px;
+  }
+  .name > wd-icon,
+  .year {
+    display: none;
+  }
+  .big {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+@container (min-width: 515px) and (max-width: 539px) {
+  .tiles {
+    gap: 6px;
+  }
+  .tiles > .tile {
+    padding: 10px 7px;
+  }
+  .name,
+  .big {
+    font-size: 13px;
+  }
 }
 .hist-inline {
   display: none;

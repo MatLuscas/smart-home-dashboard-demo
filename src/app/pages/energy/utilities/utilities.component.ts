@@ -118,7 +118,7 @@ export class UtilitiesComponent {
       return {
         ...m,
         stand: last ? `${fmt(last.state, m.decimals)} ${m.unit}` : '–',
-        when: last ? `Abgelesen ${date(last.t)}` : 'Noch nicht abgelesen',
+        read: last ? date(last.t) : '',
         year: y ? `≈ ${fmt(y.value, m.unit === 'kWh' ? 0 : 1)} ${m.unit}/Jahr` : '',
         yearCost: y ? `${fmt(y.value * unitPrice(m, this.svc.costs()), 0)} €` : '',
       };

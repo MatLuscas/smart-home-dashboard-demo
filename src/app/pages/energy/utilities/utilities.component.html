@@ -148,7 +148,7 @@
   </section>
 }
 
-<section class="card" aria-label="Zähler">
+<section class="card meters" aria-label="Zähler">
   <div class="card-title">
     <h2>Zähler</h2>
     <div class="head-actions">
@@ -220,14 +220,22 @@
               [class.up]="showRare()"
             />
           </button>
-          <div class="reveal" [class.open]="showRare()"><div><div class="rare-fields">
-            @for (m of rare; track m.id) {
-              <label
-                ><span class="muted small">{{ m.name }} ({{ m.unit }})</span>
-                <input type="text" inputmode="decimal" [name]="m.id" [placeholder]="lastText(m)"
-              /></label>
-            }
-          </div></div></div>
+          <div class="reveal" [class.open]="showRare()">
+            <div>
+              <div class="rare-fields">
+                @for (m of rare; track m.id) {
+                  <label
+                    ><span class="muted small">{{ m.name }} ({{ m.unit }})</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      [name]="m.id"
+                      [placeholder]="lastText(m)"
+                  /></label>
+                }
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="dialog-actions">
@@ -448,7 +456,9 @@
                 <b class="num small">{{ c.bars[h.pickIndex].text }}</b>
               </div>
               <div class="reveal" [class.open]="info() === c.label">
-                <div><p class="muted small info">{{ c.info }}</p></div>
+                <div>
+                  <p class="muted small info">{{ c.info }}</p>
+                </div>
               </div>
               <div class="bars" [class.low]="$index > 0">
                 @for (b of c.bars; track $index; let i = $index) {
@@ -537,7 +547,13 @@
       <button type="button" class="tile" [class.sel]="selected() === m.id" (click)="toggle(m.id)">
         <span class="name"><wd-icon [name]="m.icon" />{{ m.name }}</span>
         <b class="num big">{{ m.stand }}</b>
-        <span class="muted small">{{ m.when }}</span>
+        <span class="muted small when">
+          @if (m.read) {
+            <span class="word">Abgelesen </span>{{ m.read }}
+          } @else {
+            Noch nicht abgelesen
+          }
+        </span>
         <span class="year"
           >{{ m.year }}<span class="block">{{ m.yearCost }}</span></span
         >
