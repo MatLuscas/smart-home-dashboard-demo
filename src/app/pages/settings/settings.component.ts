@@ -1,19 +1,21 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject, signal } from '@angular/core';
 import { JumpService } from '../../core/jump.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { AutomationSettingsComponent } from './automation-settings/automation-settings.component';
 import { BatterySettingsComponent } from './battery-settings/battery-settings.component';
 import { HistorySettingsComponent } from './history-settings/history-settings.component';
 import { NetworkSettingsComponent } from './network-settings/network-settings.component';
 import { PowerSettingsComponent } from './power-settings/power-settings.component';
+import { SegDragDirective } from '../../shared/directives/seg-drag.directive';
 
 type Section = 'automations' | 'network' | 'batteries' | 'power' | 'history';
 
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'automations', label: 'Automationen' },
-  { id: 'network', label: 'Netzwerk' },
-  { id: 'batteries', label: 'Batterien' },
-  { id: 'power', label: 'Strom' },
-  { id: 'history', label: 'Verlauf' },
+const SECTIONS: { id: Section; label: string; icon: string }[] = [
+  { id: 'automations', label: 'Automationen', icon: 'gear' },
+  { id: 'network', label: 'Netzwerk', icon: 'wifi' },
+  { id: 'batteries', label: 'Batterien', icon: 'battery' },
+  { id: 'power', label: 'Strom', icon: 'bolt' },
+  { id: 'history', label: 'Verlauf', icon: 'clock' },
 ];
 
 /**
@@ -25,7 +27,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   selector: 'wd-settings',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AutomationSettingsComponent, BatterySettingsComponent, HistorySettingsComponent, NetworkSettingsComponent, PowerSettingsComponent],
+  imports: [IconComponent, AutomationSettingsComponent, BatterySettingsComponent, HistorySettingsComponent, NetworkSettingsComponent, PowerSettingsComponent, SegDragDirective],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

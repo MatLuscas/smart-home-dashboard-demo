@@ -20,7 +20,7 @@
           ><wd-icon [name]="b.icon" [size]="15" [stroke]="2.2"
         /></wd-ring>
         @if (selectedBattery() === b.id) {
-          <span class="tag">{{ b.name }}</span>
+          <span class="tag" animate.enter="fade-in" animate.leave="fade-out">{{ b.name }}</span>
         }
       </button>
     }
@@ -91,6 +91,8 @@
     @if (coverOpen()) {
       <div
         class="coverpop"
+        animate.enter="fade-in"
+        animate.leave="fade-out"
         role="group"
         [attr.aria-label]="cover().label"
         [style.--y]="cover().top"
@@ -154,7 +156,7 @@
         <wd-icon name="lock" [size]="15" [stroke]="2.3" />
       </button>
       @if (armed()) {
-        <span class="lockhint" [style.--x]="l.left" [style.--y]="l.top"
+        <span class="lockhint" animate.enter="fade-in" animate.leave="fade-out" [style.--x]="l.left" [style.--y]="l.top"
           >Noch einmal tippen zum Aufschließen</span
         >
       }

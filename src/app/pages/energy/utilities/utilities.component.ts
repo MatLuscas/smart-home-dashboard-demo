@@ -3,12 +3,13 @@ import {
   Component,
   ViewEncapsulation,
   computed,
+  linkedSignal,
   effect,
   inject,
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { CostSettings, METERS, Meter } from '../../../core/config';
+import { CostSettings, METERS, Meter, PAST_BILLS } from '../../../core/config';
 import { MetersService } from '../../../core/meters.service';
 import { HassService } from '../../../core/hass.service';
 import {
@@ -21,8 +22,10 @@ import {
   prepaidIn,
   unitPrice,
 } from '../../../core/meters.calc';
-import { buildHistory, date, fmt } from './utilities.calc';
+import { buildHistory, compareBills, date, fmt } from './utilities.calc';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { SwapDirective } from '../../../shared/directives/swap.directive';
+import { SoftCloseDirective } from '../../../shared/directives/soft-close.directive';
 
 const num = (raw: string) =>
   parseFloat(raw.replace(/\./g, raw.includes(',') ? '' : '.').replace(',', '.'));
@@ -51,7 +54,7 @@ function rateText(rates: number[]) {
   selector: 'wd-utilities',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, NgTemplateOutlet],
+  imports: [IconComponent, NgTemplateOutlet, SoftCloseDirective, SwapDirective],
   templateUrl: './utilities.component.html',
   styleUrl: './utilities.component.scss',
 })
@@ -71,6 +74,9 @@ export class UtilitiesComponent {
   private readonly wide =
     typeof matchMedia === 'function' && matchMedia('(min-width: 768px)').matches;
   protected readonly showCalc = signal(this.wide);
+  /** Vergleich der letzten beiden erhaltenen Abrechnungen, eingeklappt bis zum Antippen */
+  protected readonly showPast = signal(false);
+  protected readonly past = computed(() => (this.ha.ready() ? compareBills(PAST_BILLS) : null));
   /** Wie weit die Abrechnung hochgescrollt ist, 0 bis 1: die Zahl im Kopf schrumpft im Gleichschritt */
   protected readonly fold = signal(0);
   protected scrolled(e: Event) {
@@ -80,6 +86,9 @@ export class UtilitiesComponent {
   protected readonly selected = signal<string | null>(
     this.wide ? (METERS.find((m) => m.kind === 'heat')?.id ?? null) : null,
   );
+  /** Der Zaehler im Verlauf: beim Zuklappen bleibt der letzte stehen, bis die Bewegung fertig ist */
+  protected readonly shown = linkedSignal<string | null, string | null>({ source: this.selected, computation: (id, prev) => id ?? prev?.value ?? null });
+  protected readonly showRare = signal(false);
   /** Angetippter Monat im Diagramm, sonst der letzte. */
   protected readonly pick = signal<number | null>(null);
   protected readonly draft = signal<CostSettings | null>(null);
@@ -180,7 +189,7 @@ export class UtilitiesComponent {
   });
 
   protected readonly history = computed(() => {
-    const meter = METERS.find((m) => m.id === this.selected());
+    const meter = METERS.find((m) => m.id === this.shown());
     return meter
       ? buildHistory(meter, this.svc.readings()[meter.id] ?? [], this.svc.weather(), this.pick())
       : null;
@@ -198,7 +207,7 @@ export class UtilitiesComponent {
 
   protected openForm(dlg: HTMLDialogElement, form: HTMLFormElement) {
     form.reset();
-    form.querySelector('details')?.removeAttribute('open');
+    this.showRare.set(false);
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     (form.elements.namedItem('date') as HTMLInputElement).value = today;

@@ -50,17 +50,17 @@
           @if (readout(); as r) {
             <wd-icon [name]="r.icon" [size]="22" [class]="'sky-' + r.icon" />
             <b>{{ r.label }}</b>
-            <b class="num" [class]="r.cls">{{ r.temp }}°</b>
+            <b class="num deg" [class]="r.cls">{{ r.temp }}°</b>
             @if (r.rain) {
               <span class="rain small"><wd-icon name="drop" [size]="13" />{{ r.rain }}</span>
             }
             @if (r.wind) {
-              <span class="muted small num read"
+              <span class="muted small num read wind"
                 ><wd-icon name="wind" [size]="13" />{{ r.wind }} km/h</span
               >
             }
             @if (r.humidity) {
-              <span class="muted small num read"
+              <span class="muted small num read hum"
                 ><wd-icon name="humidity" [size]="13" />{{ r.humidity }} %</span
               >
             }
@@ -162,30 +162,32 @@
                 ></span>
                 <b class="num hi">{{ d.hi }}°</b>
               </button>
-              @if (openDay() === d.key && d.steps.length) {
-                <div class="hours day-hours">
-                  @for (s of d.steps; track s.sun ? s.key : s.hour.datetime) {
-                    @if (s.sun) {
-                      <div class="hour sun-step">
-                        <span class="muted small">{{ s.time }}</span>
-                        <wd-icon
-                          [name]="s.icon"
-                          [size]="22"
-                          class="sky-sun"
-                          [attr.aria-label]="s.label"
-                        />
-                      </div>
-                    } @else {
-                      <div class="hour">
-                        <span class="muted small">{{ s.hour.time }}</span>
-                        <wd-icon [name]="s.hour.icon" [size]="20" [class]="'sky-' + s.hour.icon" />
-                        <b class="num" [class]="s.hour.cls">{{ s.hour.temp }}°</b>
-                        <span class="rain small">{{ s.hour.rain }}</span>
-                      </div>
+              <div class="reveal" [class.open]="openDay() === d.key && d.steps.length > 0">
+                <div>
+                  <div class="hours day-hours">
+                    @for (s of d.steps; track s.sun ? s.key : s.hour.datetime) {
+                      @if (s.sun) {
+                        <div class="hour sun-step">
+                          <span class="muted small">{{ s.time }}</span>
+                          <wd-icon
+                            [name]="s.icon"
+                            [size]="22"
+                            class="sky-sun"
+                            [attr.aria-label]="s.label"
+                          />
+                        </div>
+                      } @else {
+                        <div class="hour">
+                          <span class="muted small">{{ s.hour.time }}</span>
+                          <wd-icon [name]="s.hour.icon" [size]="20" [class]="'sky-' + s.hour.icon" />
+                          <b class="num" [class]="s.hour.cls">{{ s.hour.temp }}°</b>
+                          <span class="rain small">{{ s.hour.rain }}</span>
+                        </div>
+                      }
                     }
-                  }
+                  </div>
                 </div>
-              }
+              </div>
             </div>
           }
         </div>

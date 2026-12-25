@@ -10,3 +10,9 @@
   font-display: swap;
   src: url(space-grotesk-latin-wght-normal.woff2) format('woff2');
 }
+/* Kennzeichenschrift (FE-Mittelschrift), Gutenberg Labo, frei nutzbar: GL-Nummernschild-LICENSE.txt */
+@font-face {
+  font-family: 'GL-Nummernschild';
+  font-display: swap;
+  src: url(GL-Nummernschild-Mtl.otf) format('opentype');
+}

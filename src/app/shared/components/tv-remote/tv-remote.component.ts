@@ -3,6 +3,7 @@ import { TV } from '../../../core/config';
 import { HassService } from '../../../core/hass.service';
 import { IconComponent } from '../icon/icon.component';
 import { Pad, appName, padKey, tvOn } from './tv-remote.calc';
+import { SoftCloseDirective } from '../../directives/soft-close.directive';
 
 /** So lange gedrueckt, beginnt eine Taste sich zu wiederholen, danach in diesem Takt */
 const HOLD_MS = 450;
@@ -17,7 +18,7 @@ const REPEAT_MS = 180;
   selector: 'wd-tv-remote',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SoftCloseDirective],
   templateUrl: './tv-remote.component.html',
   styleUrl: './tv-remote.component.scss',
 })

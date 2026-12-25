@@ -2,14 +2,16 @@
   @if (t.tile; as m) {
     <button
       type="button"
-      class="card live"
+      class="card live press"
+      [animate.enter]="enter()"
+      [animate.leave]="leave()"
       [attr.aria-label]="t.auto ? m.big + ' wieder automatisch ausschalten' : m.label"
       (click)="open(t.jump, t.link, t.auto)"
     >
       <wd-machine-tile [tile]="m" />
     </button>
   } @else if (strom(); as s) {
-    <button type="button" class="card live" aria-label="Strom" (click)="open(t.jump, t.link)">
+    <button type="button" class="card live press" [animate.enter]="enter()" [animate.leave]="leave()" aria-label="Strom" (click)="open(t.jump, t.link)">
       <span class="head"
         ><span class="tone-icon amber lg"><wd-icon name="bolt" [size]="18" /></span
         ><span class="what"

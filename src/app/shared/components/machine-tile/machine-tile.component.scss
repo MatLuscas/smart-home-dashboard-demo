@@ -10,17 +10,13 @@
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .what {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  white-space: nowrap;
-}
-.what > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  hyphens: auto;
 }
 .big {
   font-size: 22px;
@@ -41,9 +37,6 @@
 .foot {
   margin-top: auto;
   padding-top: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 /* Auf einer grauen Kachel braucht das graue Symbol eine dunklere Flaeche, die Ansicht setzt sie */
 .tone-icon:not(.blue):not(.green):not(.red) {

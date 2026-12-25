@@ -1,0 +1,93 @@
+@if (climate(); as k) {
+  <section class="tile" aria-label="Klima">
+    <div class="head">
+      <span class="tone-icon lg" [class.blue]="k.on"
+        ><wd-icon name="thermo" [size]="18" />
+        @if (k.left !== null) {
+          <wd-ring
+            [thin]="true"
+            class="left"
+            animate.enter="fade-in"
+            animate.leave="fade-out"
+            [value]="k.left"
+          />
+        }
+      </span>
+      <span class="grow stat"
+        ><b class="num">{{ k.inside ? 'Innen ' + k.inside : 'Klima' }}</b
+        ><span class="muted small num" [wdSwap]="k.on">{{ k.state }}</span></span
+      >
+      @for (t of others(); track t.id) {
+        <ng-container [ngTemplateOutlet]="extra" [ngTemplateOutletContext]="{ $implicit: t }" />
+      }
+      <button
+        type="button"
+        class="switch"
+        [class.on]="k.on"
+        [attr.aria-pressed]="k.on"
+        [attr.aria-label]="k.on ? 'Klima ausschalten' : 'Vorheizen'"
+        (click)="ha.call('climate', k.on ? 'turn_off' : 'turn_on', k.id)"
+      ></button>
+    </div>
+    <div class="row">
+      @if (k.target !== null) {
+        <div class="target group" [class.running]="k.on" role="group" aria-label="Zieltemperatur">
+          <button
+            type="button"
+            class="btn sm icon air"
+            aria-label="Kälter"
+            [disabled]="k.target <= min"
+            (click)="setTarget(k.id, k.target - 0.5)"
+          >
+            <wd-icon name="minus" [size]="16" />
+          </button>
+          <b class="num degrees" [class.warm]="k.warm" [style.--tint.%]="k.tint">{{
+            k.targetText
+          }}</b>
+          <button
+            type="button"
+            class="btn sm icon heat"
+            aria-label="Wärmer"
+            [disabled]="k.target >= max"
+            (click)="setTarget(k.id, k.target + 0.5)"
+          >
+            <wd-icon name="plus" [size]="16" />
+          </button>
+        </div>
+      }
+      @if (seats().length) {
+        <div class="group">
+          @for (t of seats(); track t.id) {
+            <ng-container [ngTemplateOutlet]="extra" [ngTemplateOutletContext]="{ $implicit: t }" />
+          }
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<ng-template #extra let-t>
+  <button
+    type="button"
+    class="btn sm icon extra"
+    [class]="t.tone"
+    [class.timed]="t.left !== null"
+    [class.heat]="t.icon === 'seat-heat'"
+    [class.air]="t.icon === 'seat-air'"
+    [attr.aria-label]="t.label"
+    [title]="t.label"
+    (click)="act.emit(t)"
+  >
+    <wd-car-part [part]="t.icon" [level]="t.level" />
+    @if (t.left !== null) {
+      <wd-ring
+        [thin]="true"
+        class="left"
+        animate.enter="fade-in"
+        animate.leave="fade-out"
+        [value]="t.left"
+        [tone]="t.tone === 'red' ? 'red' : 'blue'"
+      />
+    }
+  </button>
+</ng-template>

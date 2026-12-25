@@ -1,25 +1,27 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject } from '@angular/core';
-import { CEILING_LAMPS, ROOMS, ROOM_CLIMATE } from '../../../core/config';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, viewChild } from '@angular/core';
+import { CEILING_LAMPS, ROOMS, ROOM_CLIMATE, Room } from '../../../core/config';
 import { HassService } from '../../../core/hass.service';
 import { ComfortComponent } from '../../../shared/components/comfort/comfort.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { RoomDialogComponent } from '../../../shared/components/room-dialog/room-dialog.component';
 import { decimal } from '../../../shared/utils/format';
 
 /**
  * Raumkarten: ein Tipp schaltet den ganzen Raum, an ist die Kachel bernsteinfarben, Balken = Anteil der eingeschalteten Lampen (wie "x von y an").
- * Mit Klimasensor steht der Komfort-Kreis dabei, am Handy ohne die Werte. Lange druecken schaltet bei Raeumen mit
- * Bewegungsmelder-Schalter (autoOff) Dauerlicht an oder aus.
+ * Mit Klimasensor steht der Komfort-Kreis dabei, am Handy ohne die Werte. Lange druecken oeffnet die Lampen des Raums
+ * mit Helligkeit, bei Raeumen mit Bewegungsmelder-Schalter (autoOff) schaltet es Dauerlicht an oder aus.
  */
 @Component({
   selector: 'wd-room-cards',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComfortComponent, IconComponent],
+  imports: [ComfortComponent, IconComponent, RoomDialogComponent],
   templateUrl: './room-cards.component.html',
   styleUrl: './room-cards.component.scss',
 })
 export class RoomCardsComponent {
   protected readonly ha = inject(HassService);
+  private readonly dialog = viewChild.required(RoomDialogComponent);
 
   protected readonly rooms = computed(() =>
     ROOMS.map((r) => {
@@ -43,15 +45,20 @@ export class RoomCardsComponent {
   private pressTimer?: ReturnType<typeof setTimeout>;
   private longPressed = false;
 
-  protected pressStart(autoOff?: string) {
+  protected pressStart(e: PointerEvent, r: Room) {
     this.longPressed = false;
     clearTimeout(this.pressTimer);
-    if (!autoOff || !this.ha.entity(autoOff)) return;
+    if (e.button) return;
     this.pressTimer = setTimeout(() => {
       this.longPressed = true;
       navigator.vibrate?.(15);
-      this.ha.toggle(autoOff);
+      this.hold(r);
     }, 500);
+  }
+
+  private hold(r: Room) {
+    if (r.autoOff && this.ha.entity(r.autoOff)) this.ha.toggle(r.autoOff);
+    else this.dialog().open(r);
   }
 
   protected pressEnd() {
@@ -64,8 +71,9 @@ export class RoomCardsComponent {
     this.ha.toggle(toggle);
   }
 
-  protected menu(ev: Event, autoOff?: string) {
-    if (!autoOff || !this.ha.entity(autoOff)) return;
+  /** Rechtsklick am Mac wie langes Druecken; am Handy kommt das Ereignis zusaetzlich zum langen Druck */
+  protected menu(ev: MouseEvent, r: Room) {
     ev.preventDefault();
+    if (ev.button === 2 && !this.longPressed && !matchMedia('(pointer: coarse)').matches) this.hold(r);
   }
 }

@@ -2,16 +2,16 @@
   @for (r of rooms(); track r.id) {
     <button
       type="button"
-      class="room"
+      class="room press"
       [class.on]="r.on"
       [attr.aria-pressed]="r.on"
       [attr.aria-label]="r.name + (r.on ? ' ausschalten' : ' einschalten')"
-      (pointerdown)="pressStart(r.autoOff)"
+      (pointerdown)="pressStart($event, r)"
       (pointerup)="pressEnd()"
       (pointerleave)="pressEnd()"
       (pointercancel)="pressEnd()"
       (click)="tap(r.toggle)"
-      (contextmenu)="menu($event, r.autoOff)"
+      (contextmenu)="menu($event, r)"
     >
       <span class="top">
         <span class="ico"><wd-icon [name]="r.icon" /></span>
@@ -33,3 +33,4 @@
     </button>
   }
 </div>
+<wd-room-dialog />

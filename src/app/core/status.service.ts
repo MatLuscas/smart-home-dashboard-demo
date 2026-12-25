@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { BATTERY_LOW, COVER, DRYER, CLIMATE_HINTS, GUEST, LOCK, OUTER_CONTACTS, PEOPLE, POWER_METER, SPEAKERS, VACATION, VACUUM, WASTE, WASTE_NEXT, WEATHER } from './config';
+import { BATTERY_LOW, COOKING, COVER, DRYER, CLIMATE_HINTS, GUEST, LOCK, MOVED_INSIDE, OUTER_CONTACTS, PEOPLE, POWER_METER, SPEAKERS, VACATION, VACUUM, WASTE, WASTE_NEXT, WEATHER } from './config';
 import { DataService } from './data.service';
 import { HassService } from './hass.service';
 import { duration } from '../shared/utils/format';
@@ -90,6 +90,13 @@ export class StatusService {
     return known.length > 0 && known.every((p) => this.ha.value(p.entity) !== 'home') && this.data.lightsOn() > 0;
   });
 
+  /** Herd oder Backofen laufen, und niemand ist da; dieselben Ausnahmen wie die Nachricht (Automation herd_noch_an) */
+  private readonly cookingAlone = computed(() => {
+    const known = PEOPLE.filter((p) => this.ha.available(p.entity));
+    if (!known.length || known.some((p) => this.ha.value(p.entity) === 'home') || this.ha.isOn(GUEST) || this.ha.isOn(MOVED_INSIDE)) return '';
+    return COOKING.filter((c) => this.ha.isOn(c.entity)).map((c) => c.name).join(' und ');
+  });
+
   /** Ab 22 Uhr (bis 5 Uhr) ist der Rollladen im Schlafzimmer noch offen */
   private readonly coverOpenAtNight = computed(() => {
     const h = this.data.now().getHours();
@@ -109,7 +116,9 @@ export class StatusService {
     const dryer = this.data.dryer();
     const chips: (StatusChip | false)[] = [
       this.disconnected() && { id: 'offline', text: 'Keine Verbindung', icon: 'wifi', style: 'red' },
-      lights > 0 && { id: 'lights', go: { view: 'rooms' }, text: `${lights} ${lights === 1 ? 'Licht' : 'Lichter'} an`, icon: 'bulb', style: 'amber' },
+      !!this.cookingAlone() && { id: 'cooking', go: { view: 'energy' }, text: `${this.cookingAlone()} vermutlich noch an`, icon: 'pot', style: 'red' },
+      // Steht schon weiter unten mit Knopf da
+      lights > 0 && !this.emptyWithLights() && { id: 'lights', go: { view: 'rooms' }, text: `${lights} ${lights === 1 ? 'Licht' : 'Lichter'} an`, icon: 'bulb', style: 'amber' },
       !!this.playing() && { id: 'playing', go: { view: 'rooms' }, text: this.playing(), icon: 'music' },
       !!this.presence() && { id: 'presence', go: { view: 'household' }, text: this.presence(), icon: 'home' },
       !!dryer?.chip && { id: 'dryer', go: { view: 'household', target: 'laundry' }, text: dryer.chip, icon: 'dryer', style: dryer.finished ? 'green' : 'blue' },
@@ -130,7 +139,7 @@ export class StatusService {
         done: { label: 'Rollladen schließen', run: () => void this.ha.call('cover', 'close_cover', COVER.entity) } },
       !!this.rainIn() && { id: 'rain-window', go: { view: 'overview', target: 'map' }, text: `Regen: ${this.rainIn()} schließen`, icon: 'rain', style: 'red' },
       this.lockOpenAtNight() && { id: 'lock-night', go: { view: 'overview', target: 'map' }, text: `${LOCK.name} nicht abgeschlossen`, icon: 'smartlock', style: 'amber' },
-      ...OUTER_CONTACTS.filter((c) => this.ha.isOn(c.entity)).map((c) => ({
+      ...OUTER_CONTACTS.filter((c) => this.ha.isOn(c.entity) && c.label.replace(' offen', '') !== this.rainIn()).map((c) => ({
         id: c.entity, go: { view: 'overview', target: 'map' } as Jump, text: `${c.label} · ${duration(now - new Date(this.ha.entity(c.entity)!.last_changed).getTime())}`, icon: 'door', style: 'red',
       })),
     ];

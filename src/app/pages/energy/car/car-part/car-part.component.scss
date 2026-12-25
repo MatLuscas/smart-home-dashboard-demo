@@ -1,0 +1,62 @@
+:host {
+  display: grid;
+}
+svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fine {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
+}
+.shackle,
+.lid,
+.pane {
+  transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+/* Der Buegel springt auf und dreht sich um sein rechtes Ende */
+.shackle {
+  transform-origin: 16px 11px;
+}
+.open .shackle {
+  transform: translateY(-1px) rotate(28deg);
+}
+/* Die Klappe hebt sich am Scharnier */
+.lid {
+  transform-origin: 14px 8px;
+}
+.open .lid {
+  transform: rotate(-62deg);
+}
+/* Die Scheibe faehrt nach unten in die Tuer */
+.pane {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.35;
+}
+.open .pane {
+  transform: translateY(6px);
+}
+.wave {
+  opacity: 0.25;
+  transition: opacity 0.25s;
+}
+.wave.on {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shackle,
+  .lid,
+  .pane,
+  .wave {
+    transition: none;
+  }
+}

@@ -3,28 +3,53 @@
     <wd-icon name="calendar" />
     <h2>Termine</h2>
   </div>
-  <div class="row-list">
-    @for (e of events(); track $index) {
-      <div class="event">
-        <span class="muted small b">{{ e.day }}</span>
-        <span
-          ><b>{{ e.title }}</b
-          ><span class="muted small block">{{ e.time }}</span></span
-        >
+  <div class="list">
+    <div class="row-list">
+      @for (e of events(); track $index) {
+        <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: e }" />
+      } @empty {
+        @if (loading()) {
+          @for (r of rows; track r) {
+            <div class="event" aria-hidden="true">
+              <span class="skeleton"></span><span class="skeleton"></span>
+            </div>
+          }
+        } @else {
+          <p class="muted small" animate.enter="fade-in">
+            {{ failed() ? 'Nicht erreichbar' : 'Keine Termine' }}
+          </p>
+        }
+      }
+    </div>
+    <div class="reveal" [class.open]="expanded()">
+      <div>
+        <div class="row-list rest">
+          @for (e of rest(); track $index) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: e }" />
+          }
+        </div>
       </div>
-    } @empty {
-      <p class="muted small">Keine Termine</p>
-    }
+    </div>
   </div>
   @if (more()) {
     <button
       type="button"
       class="more"
       [attr.aria-expanded]="expanded()"
-      (click)="expanded.set(!expanded())"
+      (click)="toggle()"
     >
       <span class="grow">{{ expanded() ? 'Weniger' : more() + ' weitere Termine' }}</span
       ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="expanded()" />
     </button>
   }
 </section>
+
+<ng-template #row let-e>
+  <div class="event" animate.enter="fade-in">
+    <span class="muted small b">{{ e.day }}</span>
+    <span
+      ><b>{{ e.title }}</b
+      ><span class="muted small block">{{ e.time }}</span></span
+    >
+  </div>
+</ng-template>

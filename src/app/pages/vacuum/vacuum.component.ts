@@ -7,6 +7,7 @@ import { VacuumService } from '../../core/vacuum.service';
 import { FloorplanComponent } from '../../shared/components/floorplan/floorplan.component';
 import { VacuumCardComponent } from './vacuum-card/vacuum-card.component';
 import { VacuumPlansComponent } from './vacuum-plans/vacuum-plans.component';
+import { SegDragDirective } from '../../shared/directives/seg-drag.directive';
 
 const DRY_KEY = 'wd_vacuum_drying';
 function readStore(key: string) {
@@ -33,7 +34,7 @@ const SWITCHES = [
   selector: 'wd-vacuum',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, FloorplanComponent, VacuumCardComponent, VacuumPlansComponent],
+  imports: [IconComponent, FloorplanComponent, VacuumCardComponent, VacuumPlansComponent, SegDragDirective],
   templateUrl: './vacuum.component.html',
   styleUrl: './vacuum.component.scss',
 })

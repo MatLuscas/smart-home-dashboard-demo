@@ -7,7 +7,7 @@
 /* Die Seite passt auf den Bildschirm, nur Einkaufen und Termine scrollen in sich */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: shared.$split;
   gap: 20px;
   height: 100%;
 }
@@ -37,6 +37,9 @@
   flex: 0 1 auto;
   min-height: 0;
 }
+.events.open {
+  flex: none;
+}
 @media (max-width: 767px) {
   :host {
     flex: none;
@@ -55,7 +58,8 @@
   wd-tasks-card {
     order: 3;
   }
-  section[aria-label='Trockner'] {
+  /* Laeuft nichts, rueckt die Waesche hinter Einkaufen und Aufgaben */
+  .laundry.idle {
     order: 3;
   }
   .events {
@@ -68,14 +72,10 @@
   .scroll {
     overflow: visible;
   }
-  .small-items,
-  .open-list {
-    max-height: 216px;
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
   .open-list {
     max-height: 288px;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 }
 select {
@@ -150,20 +150,21 @@ select {
 }
 .items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 8px;
 }
-.small-items {
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 4px;
+.items.rest {
+  margin-top: 8px;
 }
 .tile {
   hyphens: auto;
   overflow-wrap: break-word;
 }
 .tile.past {
+  justify-content: center;
+  min-height: 40px;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 12px;
   color: var(--wd-muted);
 }

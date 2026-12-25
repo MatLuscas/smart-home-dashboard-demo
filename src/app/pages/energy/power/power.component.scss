@@ -1,4 +1,7 @@
 @use 'shared';
+@use 'dialog';
+@use 'seg';
+@use 'fold';
 
 /* Die Karten stehen direkt im Raster der Energie-Seite: Strom vorn, die Hochrechnung hinter den Autos */
 :host {
@@ -231,6 +234,8 @@
   .summary {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 32px;
+    /* Oben, sonst schneidet die klein gewordene Kachel die Zahl unten ab */
+    align-items: start;
   }
   .stats {
     justify-content: end;
@@ -493,6 +498,21 @@ svg {
 .loads {
   margin-top: 12px;
 }
+/* Platzhalter so hoch wie das, was gleich kommt, damit nichts springt */
+.wait {
+  display: flex;
+}
+.wait > .skeleton {
+  flex: 1;
+  min-height: 198px;
+}
+.skeleton.rows {
+  height: 240px;
+  margin-top: 12px;
+}
+.year > .skeleton {
+  height: 240px;
+}
 .load {
   display: flex;
   align-items: center;
@@ -528,9 +548,7 @@ svg {
 .load .grow {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  hyphens: auto;
 }
 .load .num {
   white-space: nowrap;
@@ -540,10 +558,6 @@ svg {
 }
 .load.pending {
   cursor: default;
-}
-.load .block.cut {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .load.pending .ico {
   background: var(--wd-blue-bg);
@@ -561,7 +575,10 @@ svg {
 }
 @media (max-width: 480px) {
   .load {
-    gap: 8px;
+    gap: 6px;
+  }
+  .load .cost {
+    min-width: 44px;
   }
 }
 /* Woche, Monat und Jahr: ein Balken je Tag oder Monat */
@@ -740,6 +757,10 @@ dialog.marks {
     flex: 0 1 auto;
     min-height: 0;
   }
+  /* Bei wenig Hoehe scrollt der Inhalt, sonst schrumpfen die Balken auf null */
+  .side .split {
+    flex: none;
+  }
   .side > .open > .fold-body > div {
     display: flex;
     flex-direction: column;
@@ -842,25 +863,35 @@ dialog.marks {
   text-align: right;
 }
 
-/* Am Handy heftet die Strom-Kachel oben an, solange die Geraete darunter durchlaufen, und wird dabei klein: ohne Auswahl,
-   nur Leistung jetzt, heute und der Verlauf (weiter mit Hovern). Breit bleibt alles, wie es ist */
+/* Am Handy heftet die Strom-Kachel oben an, solange die Geraete darunter durchlaufen, und wird dabei klein: am Ende stehen
+   Leistung jetzt, heute und der Verlauf (weiter mit Hovern). Sie schrumpft Pixel fuer Pixel mit dem Scrollen (fold.calc.ts),
+   .pin-space haelt den Platz, damit darunter nichts springt. Breit bleibt alles, wie es ist */
 .pin {
   display: contents;
 }
-.pin-mark {
+.pin-mark,
+.pin-space {
   display: none;
 }
 @media (max-width: 767px) {
   .pin {
     grid-column: 1 / -1;
     order: 1;
-    display: grid;
-    gap: 20px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   .pin-mark {
     display: block;
     height: 0;
-    margin-bottom: -20px;
+  }
+  .pin-space {
+    display: block;
+    flex: none;
+    height: var(--by, 0px);
+  }
+  .loads-card {
+    margin-top: 20px;
   }
   /* Der Rand oben (28px) ist Teil des Scrollbereichs: so steht die Kachel 12px unter seiner Kante; was darunter
      durchlaeuft, verdeckt ein Schatten in der Farbe der Seite */
@@ -868,85 +899,80 @@ dialog.marks {
     position: sticky;
     top: -16px;
     z-index: 3;
+    flex: none;
+  }
+  /* Der Schatten erst, wenn sie haengt: vorher deckte er den Umschalter der Seite darueber halb zu */
+  .folding .chart-card {
     box-shadow: 0 -30px 0 6px var(--wd-bg);
-    transition: padding 0.25s ease;
-  }
-  .chart-card > .card-title {
-    max-height: 90px;
-    transition:
-      max-height 0.25s ease,
-      opacity 0.2s ease,
-      margin 0.25s ease;
-  }
-  .chart-card .now > b {
-    transition: font-size 0.25s ease;
-  }
-  .chart-card .plot {
-    transition: height 0.25s ease;
-  }
-  .chart-card figure {
-    transition: margin 0.25s ease;
-  }
-  .chart-card.compact {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  .chart-card.compact > .card-title {
-    max-height: 0;
-    margin-bottom: 0;
+    height: calc(var(--h) - var(--by));
+    padding-block: calc(16px - 4px * var(--p));
     overflow: hidden;
-    opacity: 0;
+  }
+  .folding .chart-card,
+  .folding .body,
+  .folding .viz,
+  .folding figure:not(.wait) {
+    display: flex;
+    flex-direction: column;
+  }
+  .folding .body,
+  .folding .viz,
+  .folding figure {
+    flex: 1;
+    min-height: 0;
+  }
+  /* Der Titel schiebt sich nach oben hinaus, die Zahl rueckt an seine Stelle */
+  .folding .chart-card > .card-title {
+    flex: none;
+    margin-top: calc(var(--title) * var(--p) * -1);
+    opacity: calc(1 - 2 * var(--p));
+  }
+  .folding .shrunk > .card-title {
     pointer-events: none;
   }
-  .compact .summary {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
+  .folding .summary {
+    position: relative;
+    flex: none;
+    height: calc(var(--sum) + (44px - var(--sum)) * var(--p));
+    align-content: start;
+    overflow: hidden;
   }
-  .compact .now > b {
-    font-size: 34px;
+  .folding .now {
+    transform-origin: 0 0;
+    transform: translateY(calc(4px * var(--p))) scale(calc(1 - 0.36 * var(--p)));
   }
-  .compact .stats {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: end;
-    text-align: right;
+  .folding .stats {
+    opacity: calc(1 - 2.2 * var(--p));
   }
-  .compact .stat.lead {
-    display: none;
+  .mini {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    opacity: calc(2.2 * var(--p) - 1.2);
   }
-  .compact .stat > .note {
-    display: none;
+  .mini .amount {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
   }
-  .compact figure {
-    margin-top: 8px;
+  .folding figure,
+  .folding .hour-head {
+    margin-top: calc(16px - 8px * var(--p));
   }
-  .compact .plot {
-    height: 84px;
+  .folding .plot,
+  .folding .hours {
+    flex: 1;
+    height: auto;
+    min-height: 0;
   }
-}
-/* Was aufklappt, faehrt aus und wieder ein: die Hoehe waechst von 0 auf den Inhalt, dabei blendet er ein */
-.fold-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.3s ease,
-    opacity 0.25s ease;
-}
-.fold-body > div {
-  min-height: 0;
-  overflow: hidden;
-}
-.fold-card.open > .fold-body {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.fold-card:not(.open) > .fold-body {
-  visibility: hidden;
-  transition:
-    grid-template-rows 0.3s ease,
-    opacity 0.2s ease,
-    visibility 0s 0.3s;
+  .folding .wait > .skeleton {
+    min-height: 0;
+  }
 }
 // Preis und Verbrauch zusammen unter einem Verlauf: rot, wo es teuer war und viel lief
 .cost-strip {
@@ -967,14 +993,4 @@ dialog.marks {
 }
 .cost-strip > .bad {
   background: var(--wd-red);
-}
-// Karte, die bei Tippen aufklappt: Knopf mit Pfeil in der Titelzeile, der Pfeil zeigt nach unten, wenn sie offen ist
-.fold {
-  cursor: pointer;
-}
-.fold-btn wd-icon {
-  transition: transform 0.2s ease;
-}
-.fold-card.open .fold-btn wd-icon {
-  transform: rotate(90deg);
 }

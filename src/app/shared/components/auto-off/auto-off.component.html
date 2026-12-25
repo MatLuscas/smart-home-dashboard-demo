@@ -1,0 +1,25 @@
+<div class="row">
+  <span class="grow">Automatisch ausschalten</span>
+  @if (steady(); as s) {
+    @if (s.open && s.text) {
+      <span class="muted small num" animate.enter="fade-in">{{ s.text }}</span>
+    }
+  }
+  <button
+    type="button"
+    class="switch"
+    [class.on]="on()"
+    [attr.aria-pressed]="on()"
+    [attr.aria-label]="room().name + ' automatisch ausschalten'"
+    (click)="toggle()"
+  ></button>
+</div>
+@if (steady(); as s) {
+  <div class="reveal" [class.open]="s.open"><div>
+  <div class="seg fit" role="group" aria-label="Dauerlicht">
+    @for (c of choices; track c.hours) {
+      <button type="button" [class.on]="s.hours === c.hours" [attr.aria-pressed]="s.hours === c.hours" (click)="choose(c.hours)">{{ c.label }}</button>
+    }
+  </div>
+  </div></div>
+}

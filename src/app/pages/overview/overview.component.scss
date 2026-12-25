@@ -1,4 +1,5 @@
 @use 'shared';
+@use 'seg';
 
 /* Restliche Hoehe unter der Kopfzeile fuellen, sonst waechst das Raster mit der Terminliste */
 :host {
@@ -7,13 +8,13 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: shared.$split;
   grid-template-rows: minmax(420px, 1fr) auto;
   gap: 20px;
   height: 100%;
 }
 .map {
-  grid-column: 1 / span 7;
+  grid-column: 1;
   grid-row: 1;
   display: flex;
   flex-direction: column;
@@ -35,15 +36,16 @@
   display: none !important;
 }
 .side {
-  grid-column: 8 / span 5;
+  grid-column: 2;
   grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  --strip-gap: 16px;
   min-height: 0;
 }
 .rooms {
-  grid-column: 1 / span 7;
+  grid-column: 1;
   grid-row: 2;
   --wd-room-cols: 3;
 }
@@ -75,6 +77,11 @@
   font-weight: 500;
   font-size: 14px;
   text-align: left;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    opacity 0.3s,
+    scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 @media (hover: hover) {
   .scene:hover {
@@ -90,6 +97,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* Restzeit zum Wieder-Einschalten, so gross wie das Symbol im Kreis */
+.left {
+  width: 36px;
+  height: 36px;
 }
 .scene.kill {
   background: var(--wd-red-bg);
@@ -134,8 +146,6 @@
 }
 .scene.tv .seg button {
   height: 30px;
-  /* Drei Knoepfe in einer halben Handybreite: nach Textlaenge statt gleich breit, sonst passt „Dunkel“ nicht */
-  flex: 1 1 auto;
   padding: 0 4px;
 }
 /* Fernseher aus: neben „Alles aus“ steht, was gerade am meisten zaehlt */
@@ -208,7 +218,7 @@
   min-height: 200px;
 }
 .events.open {
-  flex: none;
+  flex: 1 0 auto;
 }
 /* Breit: wird die Spalte zu voll (Stunden beim Wetter aufgeklappt), scrollt sie in sich statt Karten zu quetschen */
 @media (min-width: 768px) {
@@ -223,7 +233,7 @@
 /* iPad quer: Raeume unter die Karte, rechte Spalte ueber die volle Hoehe, Auto-Hinweis weg */
 @media (min-width: 768px) and (max-width: 1279px) {
   .grid {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: shared.$split;
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: 'map side' 'rooms side';
     gap: 16px;
@@ -253,7 +263,7 @@
 /* iPad hochkant: alles auf einen Blick, Raeume unter Karte und Spalte */
 @media (min-width: 768px) and (max-width: 1023px) {
   .grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: shared.$split;
     grid-template-areas: 'map side' 'rooms rooms';
   }
   .rooms {
@@ -275,6 +285,7 @@
   }
   .side {
     display: contents;
+    --strip-gap: 20px;
   }
   .scenes {
     order: 1;

@@ -1,0 +1,43 @@
+@if (moods().length) {
+  <div class="reveal" [class.open]="lit().length > 0">
+    <div>
+      <div class="seg moods" role="group" [attr.aria-label]="'Helligkeit ' + room().name">
+        @for (m of moods(); track m.name) {
+          <button type="button" [class.on]="m.active" (click)="mood(m.pct)">{{ m.name }}</button>
+        }
+      </div>
+    </div>
+  </div>
+}
+<div class="row-list">
+  @for (d of devices(); track d.id) {
+    <div class="dev">
+      <button type="button" class="dname" (click)="device.emit(d.id)">
+        {{ d.name }}
+      </button>
+      @if (d.capable && d.available) {
+        <input
+          type="range"
+          class="level"
+          [class.shown]="d.dimmable && d.on"
+          min="1"
+          max="100"
+          [value]="d.level"
+          [style.--lamp]="d.color"
+          [attr.aria-label]="d.name + ' Helligkeit'"
+          (change)="setLevel(d.id, $any($event.target).value)"
+        />
+      } @else if (!d.available) {
+        <span class="muted small">Nicht erreichbar</span>
+      }
+      <button
+        type="button"
+        class="switch"
+        [class.on]="d.on"
+        [attr.aria-pressed]="d.on"
+        [attr.aria-label]="d.name + ' schalten'"
+        (click)="ha.toggle(d.id)"
+      ></button>
+    </div>
+  }
+</div>

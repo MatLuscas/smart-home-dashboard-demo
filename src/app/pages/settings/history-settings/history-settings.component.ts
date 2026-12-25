@@ -3,6 +3,7 @@ import { HassService } from '../../../core/hass.service';
 import { LogKind, logbookEntities } from '../../../core/logbook';
 import { HistoryListComponent } from '../../../shared/components/history-list/history-list.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { SegDragDirective } from '../../../shared/directives/seg-drag.directive';
 
 const KINDS: { id: LogKind | 'all'; label: string }[] = [
   { id: 'all', label: 'Alles' },
@@ -19,7 +20,7 @@ const DAY_NAME = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numer
   selector: 'wd-history-settings',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HistoryListComponent, IconComponent],
+  imports: [HistoryListComponent, IconComponent, SegDragDirective],
   templateUrl: './history-settings.component.html',
   styleUrl: './history-settings.component.scss',
 })

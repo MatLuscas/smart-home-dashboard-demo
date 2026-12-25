@@ -1,0 +1,43 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg aria-label="Hinweise" (click)="closeOnBackdrop($event)">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      <h2>Hinweise</h2>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Schließen"
+        title="Schließen"
+        (click)="close()"
+      >
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body body">
+      <div class="row-list">
+        @for (h of hints(); track h.id) {
+          <div class="hint">
+            <span class="tone-icon" [class]="h.style ?? ''">
+              <wd-icon [name]="h.icon ?? 'trash'" [size]="16" />
+            </span>
+            @if (h.go; as to) {
+              <button type="button" class="text" (click)="jump(to)">
+                <span>{{ h.text }}</span>
+                @if (!h.done) {
+                  <wd-icon name="chevron" [size]="16" />
+                }
+              </button>
+            } @else {
+              <span class="text">{{ h.text }}</span>
+            }
+            @if (h.done; as done) {
+              <button type="button" class="btn sm" (click)="done.run()">{{ done.label }}</button>
+            }
+          </div>
+        } @empty {
+          <div class="muted">Keine Hinweise</div>
+        }
+      </div>
+    </div>
+  </div>
+</dialog>

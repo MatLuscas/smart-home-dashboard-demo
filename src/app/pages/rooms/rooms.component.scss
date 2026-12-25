@@ -46,19 +46,21 @@
   justify-content: center;
   background: var(--wd-surface-2);
   color: var(--wd-muted);
+  transition: background 0.25s, color 0.25s;
 }
 .ico.on {
   background: var(--wd-amber-bg);
   color: var(--wd-amber);
-}
-.moods {
-  margin: 4px 0 8px;
 }
 .dev {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
+}
+.auto {
+  font-size: 14px;
+  font-weight: 500;
 }
 .dname {
   background: none;
@@ -69,6 +71,7 @@
   text-align: left;
   flex: 1;
   min-width: 0;
+  min-height: 44px;
 }
 .grow {
   flex: 1;
@@ -80,9 +83,20 @@
 .sname {
   font-size: 14px;
 }
+/* Der Name behaelt seinen Platz, der Regler nimmt den Rest: sonst laeuft er am Handy in den Namen */
+.extra .grow {
+  min-width: min-content;
+}
+.extra > .dev {
+  min-height: 52px;
+}
 input[type='range'] {
-  width: 40%;
-  accent-color: var(--lamp, var(--wd-amber));
+  flex: 1.4;
+  width: auto;
+  min-width: 60px;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--wd-amber);
 }
 .more.low {
   color: var(--wd-red-fg);
@@ -92,6 +106,9 @@ input[type='range'] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.extra {
+  padding-top: 8px;
 }
 .printer {
   padding: 12px 0;

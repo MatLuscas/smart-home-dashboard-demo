@@ -41,6 +41,7 @@ export const AUTOMATION_GROUPS: { title: string; icon: string; sections: Automat
     ] },
     { kind: 'notify', items: [
       { entity: 'automation.weggehen_hinweis_wenn_noch_etwas_an_oder_offen_ist', name: 'Beim Verlassen an Offenes erinnern', info: 'Meldet nach dem Verlassen der Wohnung, welche Lichter noch brennen und welche Fenster oder Türen offen sind.' },
+      { entity: 'automation.herd_noch_an_wenn_niemand_da_ist', name: 'Herd oder Backofen noch an melden', info: 'Meldet, wenn Herd oder Backofen laufen und niemand mehr zu Hause ist. Erkannt am Stromverbrauch.' },
       { entity: 'automation.licht_meldung_wenn_es_nicht_ausgeht', name: 'Licht bei Abwesenheit melden', info: 'Meldet, wenn bei Abwesenheit länger als 5 Minuten ein Licht brennt.' },
       { entity: 'automation.bewegung_meldung_wenn_niemand_zu_hause_ist', name: 'Bewegung bei Abwesenheit melden', info: 'Meldet Bewegung oder eine geöffnete Wohnungstür, während niemand zu Hause ist. Höchstens einmal pro Stunde, nicht während der Saugroboter fährt.' },
       { entity: 'automation.wohnungstur_offen_geblieben', name: 'Offene Wohnungstür melden', info: 'Meldet, wenn die Wohnungstür länger als 3 Minuten offen steht.' },
@@ -63,6 +64,7 @@ export const AUTOMATION_GROUPS: { title: string; icon: string; sections: Automat
     ] },
     { kind: 'notify', items: [
       { entity: 'automation.mull_erinnerung_am_vorabend', name: 'An die Müllabfuhr erinnern', info: 'Erinnert am Vorabend, welche Tonne am nächsten Tag abgeholt wird.' },
+      { entity: 'automation.auto_termine_ankundigen', name: 'An Autotermine erinnern', info: 'Erinnert am Monatsanfang, wenn an einem Auto bald etwas ansteht, etwa TÜV oder Inspektion.' },
       { entity: 'automation.trockner_fertig_und_knitterschutz_endet', name: 'Trockner fertig melden', info: 'Meldet, wenn der Trockner fertig ist.' },
       { entity: 'automation.trockner_wasche_beim_heimkommen', name: 'Auf dem Heimweg an Wäsche im Trockner erinnern', info: 'Erinnert auf dem Heimweg, wenn noch Wäsche im Trockner liegt.' },
       { entity: 'automation.trockner_nach_kurzem_gang_fragen', name: 'Nach der Wäsche fragen', info: 'Fragt nach, ob die Wäsche aus dem Trockner geholt wurde, wenn das Gerät es nicht selbst erkennen kann.' },

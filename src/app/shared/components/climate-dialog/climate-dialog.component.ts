@@ -8,6 +8,9 @@ import { IconComponent } from '../icon/icon.component';
 import { HistoryRow, onPeriods, rowTime } from '../../../core/history';
 import { decimal } from '../../utils/format';
 import { Point, Range, combine, timeTicks, untilNow } from './climate.calc';
+import { SegDragDirective } from '../../directives/seg-drag.directive';
+import { SoftCloseDirective } from '../../directives/soft-close.directive';
+import { SwapDirective } from '../../directives/swap.directive';
 
 interface Series { label: string; unit: string; digits: number; points: Point[]; ranges: Range[] }
 interface Band { kind: 'open' | 'away'; from: number; to: number }
@@ -31,7 +34,7 @@ const H = 140;
   selector: 'wd-climate-dialog',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComfortComponent, IconComponent],
+  imports: [ComfortComponent, IconComponent, SegDragDirective, SoftCloseDirective, SwapDirective],
   templateUrl: './climate-dialog.component.html',
   styleUrl: './climate-dialog.component.scss',
 })
@@ -48,7 +51,9 @@ export class ClimateDialogComponent {
   protected readonly range = signal(DEFAULT_RANGE);
   /** Position des Fadenkreuzes als Anteil der Breite, beide Diagramme teilen sie sich */
   protected readonly active = signal<number | null>(null);
-  private readonly series = signal<Series[]>([]);
+  protected readonly series = signal<Series[]>([]);
+  /** Zeitraum, zu dem `series` gehoert; bis die neuen Werte da sind, bleibt das alte Diagramm mit seiner Achse stehen */
+  private readonly drawn = signal(DEFAULT_RANGE);
   private readonly bands = signal<Band[]>([]);
   private ids: ClimateIds | null = null;
   private readonly current = signal<ClimateIds | null>(null);
@@ -63,6 +68,7 @@ export class ClimateDialogComponent {
       if (!result) return;
       this.bands.set(result.bands);
       this.active.set(null);
+      this.drawn.set(result.range);
       this.series.set(result.series);
     });
   }
@@ -102,7 +108,7 @@ export class ClimateDialogComponent {
   });
 
   protected readonly charts = computed(() => {
-    const r = this.range();
+    const r = this.drawn();
     const fmt = new Intl.DateTimeFormat('de-DE', r.days <= 1 ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const active = this.active();
     // Gemeinsame Zeitachse, damit dieselbe Stelle in beiden Diagrammen dieselbe Uhrzeit ist
@@ -198,6 +204,7 @@ export class ClimateDialogComponent {
     const temperature = combine(pts(ids.temperature), ids.second ? pts(ids.second.temperature) : []);
     const humidity = combine(pts(ids.humidity), ids.second ? pts(ids.second.humidity) : []);
     return {
+      range: r,
       bands,
       series: [
         { label: 'Temperatur', unit: '°C', digits: 1, ...untilNow(temperature) },

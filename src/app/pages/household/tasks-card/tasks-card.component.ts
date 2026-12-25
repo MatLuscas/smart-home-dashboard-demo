@@ -1,9 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { PEOPLE, TASKS, TASKS_FOR, VACATION } from '../../../core/config';
 import { DataService } from '../../../core/data.service';
 import { HassService } from '../../../core/hass.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { TaskItem, describe, nextDue, rhythmText, toTask, withRhythm, withVacation } from './tasks.calc';
+import { afterClose } from '../../../shared/utils/after-close';
+import { SoftCloseDirective } from '../../../shared/directives/soft-close.directive';
 
 const SOON = 2;
 
@@ -16,7 +19,7 @@ const SOON = 2;
   selector: 'wd-tasks-card',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, NgTemplateOutlet, SoftCloseDirective],
   templateUrl: './tasks-card.component.html',
   styleUrl: './tasks-card.component.scss',
   host: { '[class.hidden]': '!visible()' },
@@ -46,17 +49,18 @@ export class TasksCardComponent {
     const vacation = this.ha.isOn(VACATION);
     return this.items().map((i) => toTask(i, now, vacation)).sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
   });
-  protected readonly later = computed(() => this.all().filter((t) => t.days > SOON).length);
-  protected readonly tasks = computed(() => (this.showLater() ? this.all() : this.all().filter((t) => t.days <= SOON)));
+  protected readonly later = computed(() => this.all().filter((t) => t.days > SOON));
+  protected readonly soon = computed(() => this.all().filter((t) => t.days <= SOON));
   protected readonly empty = computed(() => !this.all().length);
   protected readonly task = computed(() => this.all().find((t) => t.uid === this.editing()) ?? null);
 
+  // Termine der Autos liegen in derselben Liste, stehen aber beim Auto
   private readonly subscribe = effect((onCleanup) => {
     const connection = this.ha.connection();
     if (!connection || !this.visible()) return;
     let stop: (() => void) | undefined;
     let gone = false;
-    connection.subscribeMessage<{ items: TaskItem[] }>((m) => this.items.set(m.items ?? []), { type: 'todo/item/subscribe', entity_id: TASKS.entity })
+    connection.subscribeMessage<{ items: TaskItem[] }>((m) => this.items.set((m.items ?? []).filter((i) => !i.description?.startsWith('Auto: '))), { type: 'todo/item/subscribe', entity_id: TASKS.entity })
       .then((u) => { if (gone) u(); else stop = u; })
       .catch(() => this.items.set([]));
     onCleanup(() => { gone = true; stop?.(); });
@@ -75,6 +79,10 @@ export class TasksCardComponent {
 
   protected close() {
     this.dlg().nativeElement.close();
+  }
+
+  protected closed() {
+    afterClose(this.dlg().nativeElement, () => this.editing.set(null));
   }
 
   protected closeOnBackdrop(e: Event) {

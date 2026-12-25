@@ -1,0 +1,56 @@
+@use 'shared';
+@use 'dialog';
+
+/* Nur der Dialog, im Raster der Seite kein eigenes Feld */
+:host {
+  display: contents;
+}
+
+.dialog-head h2 {
+  margin-right: auto;
+}
+.body {
+  padding: 0 20px 16px;
+}
+.date {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+.dialog-actions .text {
+  width: auto;
+  padding: 0 18px;
+}
+.labeled {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.labeled .field {
+  width: 100%;
+  box-sizing: border-box;
+}

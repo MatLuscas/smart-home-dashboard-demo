@@ -11,11 +11,31 @@ import { TV } from './tv';
  * `chargeLimit` (number in %), `chargeSwitch` (Laden starten und stoppen), `odometer` (km) und `image` (Seitenansicht, Front
  * rechts, viewBox wie public/cars). `climate` ist eine climate-Entitaet mit Zieltemperatur.
  */
+/**
+ * Wie lange etwas laeuft: `minutes` ist die feste Dauer ab dem Einschalten, `end` ein Sensor mit dem Endzeitpunkt, falls das
+ * Auto ihn meldet (er geht vor). Ohne beides steht da, seit wann es laeuft.
+ */
+export interface CarRun { minutes?: number; end?: string }
+/**
+ * Eine Kachel am Auto. `entity`: switch schaltet um, button drueckt, select geht die Stufen durch (die erste ist aus).
+ * `sensor` meldet offen oder zu; `opens`: der Taster oeffnet auch, sonst schliesst er nur
+ */
+export interface CarAction { name: string; icon: string; entity: string; sensor?: string; opens?: boolean; /** Steht als Icon beim Klima statt als Kachel */ climate?: boolean; /** Geht aus, wenn das hier angeht: Sitzheizung oder Lueftung */ not?: string; run?: CarRun }
+
 export interface CarConfig {
-  name: string; owner: string; soc: string; range: string; charging: string; climate: string; lock: string; location: string;
-  chargeW?: number; image?: string; odometer?: string;
+  name: string; owner: string; soc: string; range: string; charging: string; climate: string; climateRun?: CarRun; lock: string; location: string;
+  chargeW?: number; odometer?: string;
+  /** Foto unter public/, z. B. cars/golf-8-gte-v3.webp */ image?: string;
+  /** Nutzbarer Akku in kWh, fuer das Ladeende */ batteryKwh?: number;
+  /** Verbrauch in kWh je 100 km, wenn das Auto keine Fahrten meldet */ kwhPer100?: number;
+  /** Markenzeichen, siehe wd-brand */ brand?: string;
+  /** Tank in Prozent und Reichweite mit Benzin */ fuel?: string; fuelRange?: string;
+  /** Laufende Fahrt: Startkilometer, Strecke, Verbrauch je 100 km (Strom, Benzin) */ trip?: { start: string; km: string; kwh: string; fuel: string };
+  /** Kennzeichen, Teile mit Leerzeichen getrennt */ plate?: string;
+  /** Das Foto zeigt vorne ein leeres Schild, auf dem das Kennzeichen liegt */ frontPlate?: boolean;
+  /** Naechste Hauptuntersuchung, JJJJ-MM */ hu?: string;
   /** Schnellaktionen unter dem Klima: switch schaltet um, button wird gedrueckt */
-  actions?: { name: string; icon: string; entity: string }[]; doors?: string; chargePower?: string; chargeEnd?: string; chargeLimit?: string; chargeSwitch?: string;
+  actions?: CarAction[]; doors?: string; chargePower?: string; chargeEnd?: string; chargeLimit?: string; chargeSwitch?: string;
 }
 
 export const ENERGY = {
@@ -181,6 +201,12 @@ export interface CostSettings {
  * (Netzentgelt, Abgaben und Aufschlag des Anbieters, brutto); `price` gilt dann nicht.
  */
 export interface PowerTariff { from: string; price: number; base: number; prepayment: number; dynamic?: boolean; markup?: number }
+
+/** Eine erhaltene Abrechnung: `from` und `to` sind die Monate (1 bis 12), die sie abdeckt. Gleiche Namen werden verglichen. */
+export interface PastBill { year: number; from: number; to: number; prepaid: number; costs: { name: string; cost: number }[]; prices: { name: string; unit: string; price: number }[] }
+
+/** Erhaltene Abrechnungen aus der privaten Konfiguration, aelteste zuerst. */
+export const PAST_BILLS: PastBill[] = [];
 
 /** Startwerte aus der privaten Konfiguration, bis im Dashboard eigene Preise gespeichert sind. */
 export const DEFAULT_COSTS: CostSettings = { basis: '', waterPrice: 0, sewagePrice: 0, heatPrice: 0, persons: 2, fixed: [], prepayments: [],

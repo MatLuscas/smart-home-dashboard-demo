@@ -1,4 +1,5 @@
 @use 'shared';
+@use 'grow';
 
 :host {
   /* HA schiebt das Panel um die Statusleiste nach unten (Padding am Panel), die eigene Seite kennt die Variable nicht und bleibt bei 100dvh */
@@ -9,6 +10,9 @@
   --wd-surface: #16191e;
   --wd-surface-2: #1d2128;
   --wd-surface-3: #2a2f38;
+  /* Schieber im Umschalter */
+  --wd-thumb: #3a414d;
+  --wd-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
   --wd-line: #23272f;
   --wd-line-strong: #343a44;
   --wd-text: #eef0f3;
@@ -40,6 +44,18 @@
   /* Weihnachtsdeko: Schneeflocken und der weisse Rand der Muetze */
   --wd-snow: #dfe7f2;
   --wd-fur: #eef0f3;
+  // Kennzeichen, hell und dunkel gleich
+  --wd-plate: #f7f7f4;
+  --wd-plate-ink: #15181d;
+  --wd-plate-eu: #0b3ea8;
+  --wd-plate-seal: #a9b0ba;
+  --wd-plate-blue: #1f74c8;
+  --wd-plate-yellow: #ffcc00;
+  --wd-plate-brown: #9a6237;
+  --wd-plate-pink: #ef8fb5;
+  --wd-plate-green: #3a9b55;
+  --wd-plate-orange: #f08a24;
+  --wd-plate-red: #d5281f;
   display: block;
   min-height: var(--wd-page-height);
   background: var(--wd-bg);
@@ -50,6 +66,7 @@
   --wd-surface: #ffffff;
   --wd-surface-2: #f0f2f5;
   --wd-surface-3: #e1e5eb;
+  --wd-thumb: #ffffff;
   --wd-line: #e7eaee;
   --wd-line-strong: #cdd3db;
   --wd-text: #15181d;
@@ -127,14 +144,6 @@ button:focus-visible {
   outline-offset: 2px;
 }
 // Beim Wechsel der Seite blendet die neue weich ein
-@keyframes wd-fade {
-  from {
-    opacity: 0;
-  }
-}
-main > * {
-  animation: wd-fade 0.22s ease;
-}
 main {
   /* Ueber dem Schnee der Weihnachtsdeko */
   position: relative;
@@ -197,6 +206,9 @@ h1 {
   gap: 8px;
   flex-wrap: wrap;
 }
+.chips:empty {
+  display: none;
+}
 .chips .pill {
   box-shadow: inset 0 0 0 2px var(--wd-line-strong);
 }
@@ -244,17 +256,26 @@ header.hidden {
   h1 {
     font-size: 22px;
   }
-  .chips {
+  header {
+    row-gap: 0;
+  }
+  .chips-box {
     order: 3;
     width: 100%;
   }
+  .chips {
+    gap: 6px;
+    padding-top: 12px;
+  }
   /* Handy suchen in eigener Zeile, das Zahnrad bleibt oben rechts neben dem Titel */
   wd-find-phone {
+    margin-top: 12px;
     order: 3;
     width: 100%;
   }
   .chips .pill {
     height: 34px;
+    padding: 0 12px;
     font-size: 13px;
   }
   .tabs {
@@ -296,6 +317,14 @@ header.hidden {
   }
   .tabs button.active {
     color: var(--wd-blue);
+  }
+  /* Nur Icon und Schrift geben nach, die Tippflaeche bleibt */
+  .tabs button > * {
+    transition: scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .tabs button:active > * {
+    scale: 0.88;
+    transition-duration: 0.06s;
   }
 }
 .waste-chip {

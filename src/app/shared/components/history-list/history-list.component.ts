@@ -34,6 +34,8 @@ export class HistoryListComponent {
   /** Namen aller HA-Konten, soweit das Konto sie lesen darf (nur Admins): so steht auch ein neues Konto mit Namen da */
   private readonly accounts = signal<Record<string, string>>({});
   protected readonly loading = signal(true);
+  /** Die erste Antwort ist da, ab dann steht die Hoehe fest und die Liste kann aufklappen */
+  readonly loaded = signal(false);
   /** Szenen und Melder kommen immer mit: an ihnen sieht man, warum eine Lampe geschaltet hat */
   private readonly scenes = computed(() => Object.keys(this.ha.states()).filter((id) => id.startsWith('scene.')).join());
   private readonly request = computed(() => ({
@@ -56,12 +58,13 @@ export class HistoryListComponent {
         this.loading.set(true);
         return from(hass.connection.sendMessagePromise<LogbookEntry[]>({
           type: 'logbook/get_events', start_time: new Date(r.from).toISOString(), end_time: new Date(r.to).toISOString(), entity_ids: r.entities.split(','),
-        })).pipe(catchError((e) => { this.ha.fail(e); this.loading.set(false); return EMPTY; }));
+        })).pipe(catchError((e) => { this.ha.fail(e); this.loading.set(false); this.loaded.set(true); return EMPTY; }));
       }),
       takeUntilDestroyed(),
     ).subscribe((rows) => {
       this.rows.set(rows);
       this.loading.set(false);
+      this.loaded.set(true);
     });
   }
 

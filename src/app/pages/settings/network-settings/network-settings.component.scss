@@ -3,7 +3,7 @@
 // Eigene Spalten statt CSS-Spalten: Safari zerschneidet Karten dort
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: shared.$split;
   gap: 20px;
   align-items: start;
 }
@@ -72,9 +72,7 @@
 }
 .one {
   display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .pill.sm {
   height: 28px;

@@ -14,7 +14,7 @@
 .card-title wd-icon {
   color: var(--wd-muted);
 }
-.row-list {
+.list {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -30,6 +30,11 @@
   padding: 8px 0;
   font-size: 14px;
 }
+/* So hoch wie ein Termin mit Uhrzeit, damit beim Laden nichts springt */
+.event .skeleton {
+  height: 36px;
+  border-radius: 8px;
+}
 .block {
   display: block;
 }
@@ -40,15 +45,15 @@
 @media (max-width: 767px) {
   :host,
   .card,
-  .row-list {
+  .list {
     flex: none;
     overflow: visible;
   }
 }
-/* Aufgeklappt waechst die Karte auf alle Termine, die Spalte drumherum scrollt */
+/* Aufgeklappt waechst die Karte auf alle Termine, die Spalte drumherum scrollt; freier Platz bleibt gefuellt */
 :host(.open),
 :host(.open) .card,
-:host(.open) .row-list {
-  flex: none;
+:host(.open) .list {
+  flex: 1 0 auto;
   overflow: visible;
 }

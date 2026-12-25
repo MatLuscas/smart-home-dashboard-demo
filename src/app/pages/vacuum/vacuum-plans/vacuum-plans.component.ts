@@ -3,6 +3,9 @@ import { VACUUM } from '../../../core/config';
 import { HassService } from '../../../core/hass.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { VacuumPlan, WEEK, daysText, newPlan, parsePlan, planError, roomsForSave } from './vacuum-plans.calc';
+import { SegDragDirective } from '../../../shared/directives/seg-drag.directive';
+import { afterClose } from '../../../shared/utils/after-close';
+import { SoftCloseDirective } from '../../../shared/directives/soft-close.directive';
 
 const today = () => {
   const d = new Date();
@@ -14,7 +17,7 @@ const today = () => {
   selector: 'wd-vacuum-plans',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SegDragDirective, SoftCloseDirective],
   templateUrl: './vacuum-plans.component.html',
   styleUrl: './vacuum-plans.component.scss',
 })
@@ -27,6 +30,7 @@ export class VacuumPlansComponent {
   protected readonly fanModes = VACUUM.fanModes;
   protected readonly waterModes = VACUUM.waterModes;
   protected readonly showInfo = signal(false);
+  protected readonly showCleaning = signal(false);
   /** Offener Plan im Dialog */
   protected readonly edit = signal<{ entity: string; plan: VacuumPlan; rooms: number[]; existing: boolean } | null>(null);
 
@@ -68,6 +72,7 @@ export class VacuumPlansComponent {
 
   protected open(entity: string, plan: VacuumPlan, existing = true) {
     const rooms = plan.rooms.length ? plan.rooms : VACUUM.rooms.map((r) => r.id);
+    this.showCleaning.set(false);
     this.edit.set({ entity, plan: structuredClone(plan), rooms: [...rooms], existing });
     this.dlg().nativeElement.showModal();
   }
@@ -118,7 +123,10 @@ export class VacuumPlansComponent {
 
   protected close() {
     this.dlg().nativeElement.close();
-    this.edit.set(null);
+  }
+
+  protected closed() {
+    afterClose(this.dlg().nativeElement, () => this.edit.set(null));
   }
 
   protected closeOnBackdrop(e: Event) {

@@ -1,0 +1,16 @@
+@use 'shared';
+@use 'seg';
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.seg {
+  margin: 4px 0 8px;
+}

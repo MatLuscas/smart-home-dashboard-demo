@@ -1,5 +1,8 @@
 // Gemeinsame Bausteine fuer alle Ansichten. Jede Komponente kapselt ihr CSS im Shadow DOM,
 // die Farb-Tokens (--wd-*) kommen vom Panel und werden vererbt. Einbinden mit @use 'shared'.
+// Aufteilung jeder Seite mit zwei Spalten: links der Hauptinhalt, rechts das Weitere
+$split: minmax(0, 7fr) minmax(0, 5fr);
+
 :host {
   display: block;
   color: var(--wd-text);
@@ -8,6 +11,8 @@
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  // Safari legt beim Tippen sonst eine graue Flaeche ueber den Knopf, sieht aus wie ein Hover
+  -webkit-tap-highlight-color: transparent;
 }
 input,
 textarea {
@@ -49,6 +54,96 @@ b {
 .btn:active {
   background: var(--wd-surface-3);
 }
+// Rueckmeldung beim Druecken: gibt sofort nach und federt zurueck. Eigene Kacheln und Knoepfe bekommen die Klasse .press;
+// `scale` statt `transform`, damit nichts verrutscht, was per transform steht
+.btn,
+.pill,
+.tile,
+.press {
+  transition: scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.btn:active:not(:disabled),
+button.pill:active,
+button.tile:active,
+.press:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: 0.06s;
+}
+// Zeilen und der Aufklapper geben nicht nach, sie werden kurz blasser
+.more:active {
+  opacity: 0.55;
+}
+// Klappt auf und zu statt zu erscheinen. Der Inhalt bleibt im Dokument, ein Element dazwischen schneidet ihn ab; es ragt etwas
+// ueber, damit Ringe und Schatten darin ganz bleiben
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.3s cubic-bezier(0.2, 0.9, 0.3, 1),
+    opacity 0.25s,
+    visibility 0.3s;
+}
+.reveal.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.reveal > * {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px;
+  margin: -6px;
+}
+// Mit animate.enter: was dazukommt, blendet ein
+.fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+// Mit animate.leave: was verschwindet, blendet aus
+.fade-out {
+  animation: fade-in 0.2s ease-in reverse forwards;
+}
+// Setzt die SwapDirective ([wdSwap]), wenn sich der Inhalt an derselben Stelle aendert
+.swap-a {
+  animation: swap-a 0.25s ease-out;
+}
+.swap-b {
+  animation: swap-b 0.25s ease-out;
+}
+@keyframes swap-a {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes swap-b {
+  from {
+    opacity: 0;
+  }
+}
+// Tippflaeche mindestens 44 px, auch wo der Knopf kleiner aussieht. .hit fuer eigene kleine Knoepfe
+:where(.btn.sm, button.pill, .switch, .more, .hit) {
+  position: relative;
+}
+.btn.sm::before,
+button.pill::before,
+.switch::before,
+.hit::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (100% - 44px) / 2);
+}
+.more:not([aria-expanded='true'])::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0 -16px;
+}
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -84,30 +179,6 @@ b {
   background: var(--wd-red-bg);
   color: var(--wd-red-fg);
   border-color: var(--wd-red);
-}
-.seg {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--wd-surface-3);
-}
-.seg button {
-  flex: 1;
-  height: 36px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--wd-text);
-  font-size: 13px;
-  font-weight: 500;
-}
-.seg button.on {
-  background: var(--wd-surface);
-  font-weight: 500;
-  box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.12),
-    0 1px 1px rgba(0, 0, 0, 0.04);
 }
 .card {
   background: var(--wd-surface);
@@ -186,7 +257,22 @@ b {
 button:focus:not(:focus-visible) {
   outline: none;
 }
+// Platzhalter, solange Daten unterwegs sind; die Groesse gibt die Komponente vor
+.skeleton {
+  border-radius: 16px;
+  background: var(--wd-surface-2);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
 .row-list > * + * {
+  border-top: 1px solid var(--wd-line);
+}
+// Fortsetzung einer Liste, die aufklappt: die Linie zur letzten Zeile davor
+.row-list.rest {
   border-top: 1px solid var(--wd-line);
 }
 .tile {
@@ -386,8 +472,7 @@ select {
   padding: 2px;
   display: inline-flex;
   background: var(--wd-surface-3);
-  justify-content: flex-start;
-  transition: background 0.2s;
+  transition: background 0.25s;
   flex: none;
 }
 .switch::after {
@@ -399,10 +484,22 @@ select {
   box-shadow:
     0 2px 5px rgba(0, 0, 0, 0.15),
     0 1px 1px rgba(0, 0, 0, 0.16);
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.25, 0.45, 1),
+    width 0.15s;
+}
+// Beim Druecken wird der Knopf breiter wie in iOS, zur Mitte hin
+.switch:active:not(:disabled)::after {
+  width: 24px;
 }
 .switch.on {
   background: var(--wd-green);
-  justify-content: flex-end;
+}
+.switch.on::after {
+  transform: translateX(16px);
+}
+.switch.on:active:not(:disabled)::after {
+  transform: translateX(12px);
 }
 .bar {
   height: 6px;
@@ -631,94 +728,25 @@ select {
   border-top: 1px solid var(--wd-line);
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
     transition: none !important;
     animation: none !important;
   }
-}
-// Dialog mit Formular: nur der Inhalt scrollt, die Leiste steht fest am unteren Rand
-// Prozent statt dvh: unter der Statusleiste der Home-Bildschirm-App ist 100dvh hoeher als der sichtbare Bereich,
-// der Dialog stiesse sonst unten an den Rand
-// Hoechstens 85 % des freien Platzes, damit ein Dialog nie randvoll wirkt: laengerer Inhalt scrollt
-// Aussehen eines Dialogs; Komponenten aendern hoechstens Breite und Innenabstand
-dialog {
-  width: min(460px, calc(100vw - 24px));
-  padding: 0;
-  border: 0;
-  border-radius: 24px;
-  background: var(--wd-surface);
-  color: var(--wd-text);
-  box-sizing: border-box;
-}
-dialog:focus {
-  outline: 0;
-}
-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-dialog {
-  top: env(safe-area-inset-top);
-  bottom: env(safe-area-inset-top);
-  max-height: calc((100% - 2 * env(safe-area-inset-top)) * 0.85);
-}
-// Mit Fussleiste (16px Abstand und 68px hoch, siehe Panel) mittig zwischen Statusleiste und Leiste
-@media (max-width: 767px) {
-  dialog {
-    bottom: 84px;
-    max-height: calc((100% - 84px - env(safe-area-inset-top)) * 0.85);
+  .skeleton,
+  .fade-in,
+  .fade-out,
+  .swap-a,
+  .swap-b {
+    animation: none;
   }
-}
-dialog[open]:has(> .dialog-form) {
-  display: flex;
-  flex-direction: column;
-}
-.dialog-form {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.dialog-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 20px 12px;
-}
-.dialog-head h2 {
-  margin: 0;
-}
-.dialog-head + .dialog-body {
-  padding-top: 0;
-}
-.dialog-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-.dialog-actions {
-  flex: none;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  padding: 12px 20px;
-  background: var(--wd-surface);
-  border-top: 1px solid var(--wd-line);
-}
-.dialog-actions .start {
-  margin-right: auto;
 }
 // Am Handy reicht das Icon, ab Tablet steht die Schrift dabei
 @media (max-width: 600px) {
   .wide-only {
     display: none;
-  }
-  .dialog-actions .btn {
-    width: 52px;
-    padding: 0;
   }
 }
 

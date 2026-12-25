@@ -1,0 +1,72 @@
+@use 'shared';
+@use 'dialog';
+
+/* Nur der Dialog, im Raster der Seite kein eigenes Feld */
+:host {
+  display: contents;
+}
+
+.dialog-head h2 {
+  margin-right: auto;
+}
+.body {
+  padding: 0 20px 16px;
+}
+.years {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.big {
+  font-size: 20px;
+}
+.line {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.month {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.month > .name {
+  width: 80px;
+  display: flex;
+  flex-direction: column;
+}
+.month > .bar {
+  flex: 1;
+}
+.amount {
+  min-width: 80px;
+  text-align: right;
+}
+.when {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cost {
+  min-width: 56px;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .month > .name {
+    flex: 1;
+  }
+  .month > .bar {
+    display: none;
+  }
+}

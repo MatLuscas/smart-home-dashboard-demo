@@ -1,0 +1,107 @@
+// Umschalter: die Auswahl gleitet zum gewaehlten Knopf. Der Schieber wird nur per `transform` verschoben: das rechnet die Grafik,
+// es ruckelt auch dann nicht, wenn darunter gerade eine ganze Seite entsteht (iPhone, Einstellungen). Dafuer sind alle Knoepfe
+// gleich breit. `.fit` macht sie so breit wie ihren Text, dort haengt der Schieber per CSS-Anker am Knopf.
+// `.lg` fuer die Bereiche oben auf einer Seite, mit Icon.
+// Ziehen macht SegDragDirective: `.grab` solange der Finger die Auswahl haelt, `.at` mit --left und --right, wo sie gerade steht
+.seg {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--wd-surface-3);
+  // Waagerecht ziehen wir selbst, senkrecht scrollt weiter die Seite
+  touch-action: pan-y;
+}
+.seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--wd-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+// Tippflaeche bis 44 px hoch, auch wo der Umschalter flacher ist
+.seg button {
+  position: relative;
+}
+.seg button::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (100% - 44px) / 2) 0;
+}
+.seg button.on {
+  color: var(--wd-text);
+}
+.seg.lg button {
+  height: 38px;
+}
+.seg:has(> .on)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 999px;
+  background: var(--wd-thumb);
+  box-shadow: var(--wd-thumb-shadow);
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.45, 1), box-shadow 0.25s, background 0.25s;
+  will-change: transform;
+}
+// Anzahl der Knoepfe und welcher gewaehlt ist
+@for $n from 1 through 6 {
+  .seg:has(> :nth-child(#{$n}):last-child) {
+    --n: #{$n};
+  }
+  .seg:has(> .on:nth-child(#{$n})) {
+    --i: #{$n - 1};
+  }
+}
+.seg.fit {
+  anchor-scope: --seg-on;
+}
+.seg.fit button {
+  flex: 1 1 auto;
+}
+.seg.fit button.on {
+  anchor-name: --seg-on;
+}
+.seg.fit:has(> .on)::before {
+  inset: anchor(--seg-on top) anchor(--seg-on right) anchor(--seg-on bottom) anchor(--seg-on left);
+  width: auto;
+  transform: none;
+  transition: inset 0.42s cubic-bezier(0.3, 1.25, 0.45, 1), box-shadow 0.25s, background 0.25s;
+}
+.seg.at:has(> .on)::before {
+  transform: translateX(calc(var(--left) - 3px));
+}
+.seg.fit.at:has(> .on)::before {
+  inset: 3px var(--right) 3px var(--left);
+  transform: none;
+}
+// In der Hand: etwas groesser als der Umschalter und durchscheinend, wie Glas. Folgt dem Finger ohne Verzoegerung
+.seg.grab:has(> .on)::before {
+  background: color-mix(in srgb, var(--wd-thumb) 75%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--wd-thumb) 75%, transparent), var(--wd-thumb-shadow);
+}
+.seg.grab.at:has(> .on)::before {
+  transition: box-shadow 0.25s, background 0.25s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg:has(> .on)::before,
+  .seg button {
+    transition: none !important;
+  }
+}

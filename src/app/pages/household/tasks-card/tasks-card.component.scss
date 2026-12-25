@@ -1,4 +1,5 @@
 @use 'shared';
+@use 'dialog';
 
 :host(.hidden) {
   display: none;
@@ -34,7 +35,7 @@
   text-align: right;
 }
 // Aufgeklappte lange Listen scrollen in sich, am Handy wie breit
-.card > .row-list {
+.list {
   max-height: 290px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -56,6 +57,7 @@
   font-size: 15px;
 }
 .days {
+  animation: fade-in 0.25s ease-out;
   width: 88px;
 }
 .hidden {

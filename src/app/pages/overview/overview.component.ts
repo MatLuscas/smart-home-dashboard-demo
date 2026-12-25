@@ -11,7 +11,10 @@ import { MusicCardComponent } from '../../shared/components/music-card/music-car
 import { WeatherDialogComponent } from '../../shared/components/weather-dialog/weather-dialog.component';
 import { NowStripComponent } from './now-strip/now-strip.component';
 import { RoomCardsComponent } from './room-cards/room-cards.component';
+import { RingComponent } from '../../shared/components/ring/ring.component';
 import { WasteCardComponent } from '../../shared/components/waste-card/waste-card.component';
+import { SegDragDirective } from '../../shared/directives/seg-drag.directive';
+import { UndoService } from '../../core/undo.service';
 
 const TV_DARK = 'scene.fernsehen';
 const TV_BRIGHT = 'scene.fernsehen_hell';
@@ -20,14 +23,17 @@ const TV_BRIGHT = 'scene.fernsehen_hell';
   selector: 'wd-overview',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, FloorplanComponent, MusicCardComponent, WeatherDialogComponent, NowStripComponent, RoomCardsComponent, EventsCardComponent, WasteCardComponent],
+  imports: [IconComponent, RingComponent, FloorplanComponent, MusicCardComponent, WeatherDialogComponent, NowStripComponent, RoomCardsComponent, EventsCardComponent, WasteCardComponent, SegDragDirective],
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.scss',
 })
 export class OverviewComponent {
   protected readonly ha = inject(HassService);
   protected readonly data = inject(DataService);
+  protected readonly undo = inject(UndoService);
   private readonly me = inject(MeService);
+  /** Nach „Alles aus“ holt derselbe Knopf die Lichter zurueck, bis wieder eines brennt */
+  protected readonly canRestore = computed(() => this.undo.allOff() && this.data.lightsOn() === 0);
 
   private readonly el = inject(ElementRef<HTMLElement>);
 

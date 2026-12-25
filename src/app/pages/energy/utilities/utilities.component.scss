@@ -1,9 +1,11 @@
 @use 'shared';
+@use 'unfold';
+@use 'dialog';
 
-/* Abrechnung (40 %) und Zaehler (60 %) nebeneinander, am Handy untereinander; ohne Abrechnung nimmt der Zaehler die ganze Breite */
+/* Zaehler und Abrechnung nebeneinander, am Handy untereinander; ohne Abrechnung nimmt der Zaehler die ganze Breite */
 :host {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: shared.$split;
   gap: 20px;
   align-items: start;
 }
@@ -15,7 +17,11 @@ section:only-of-type {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Breit stehen die Zaehler links und die Abrechnung rechts, wie Verlauf und Pro Jahr beim Strom */
 @media (min-width: 901px) {
+  .bill {
+    order: 1;
+  }
   :host {
     height: 100%;
     align-items: stretch;
@@ -91,10 +97,24 @@ section:only-of-type {
 }
 @media (max-width: 600px) {
   .hist-inline {
-    display: block;
+    display: grid;
     grid-column: 1 / -1;
     min-width: 0;
+  }
+  /* Der Abstand nach unten gehoert zur Kachel, damit der Verlauf zugeklappt nichts uebrig laesst */
+  .tiles {
+    row-gap: 0;
+    margin-bottom: -12px;
+  }
+  .tiles > .tile {
+    margin-bottom: 12px;
+  }
+  .hist-inline > div > * {
+    padding-bottom: 12px;
+  }
+  .hist-inline > div {
     overflow-x: auto;
+    overflow-y: hidden;
   }
   .hist-below {
     display: none;
@@ -162,7 +182,14 @@ dialog::backdrop {
   margin-bottom: 4px;
   outline: none;
 }
-.rare summary {
+.rare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
   cursor: pointer;
   font-weight: 500;
   font-size: 14px;
@@ -363,6 +390,24 @@ dialog::backdrop {
   border-top: 1px solid var(--wd-line);
   white-space: nowrap;
 }
+/* Zahlen rechtsbuendig, Posten duerfen am Handy umbrechen */
+.past {
+  margin-top: 8px;
+}
+.past .block {
+  display: block;
+}
+.past th {
+  position: static;
+}
+.past td:first-child {
+  white-space: normal;
+}
+.past th:not(:first-child),
+.past td:not(:first-child) {
+  text-align: right;
+}
+
 .chart {
   margin-top: 16px;
 }

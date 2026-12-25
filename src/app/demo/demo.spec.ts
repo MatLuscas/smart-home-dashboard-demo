@@ -7,7 +7,8 @@ import { DemoBackend, meterReadings } from './demo.backend';
 import { CAR, DemoHome } from './demo-home';
 import { cleaningRoute, mapFile } from './demo-vacuum';
 import { outsideTemp } from './demo-climate';
-import { CAR_ID, SESSION_START, carSession, powerAt, stromResult } from './demo-energy';
+import { CAR_ID, ODOMETER, SESSION_START, carSession, golfKm, golfTrips, odometerRows, powerAt, stromResult } from './demo-energy';
+import { tripUse } from '../pages/energy/car/car.calc';
 
 describe('DemoHome', () => {
   beforeAll(() => vi.useFakeTimers());
@@ -89,6 +90,39 @@ describe('DemoHome', () => {
     vi.advanceTimersByTime(2000);
     expect(home.value(CAR.lock)).toBe('unlocked');
     expect(home.value('lock.haustuer')).toBe('locked');
+    home.call('button', 'press', {}, { entity_id: 'button.xpeng_l03_kofferraum' });
+    expect(home.value('binary_sensor.xpeng_l03_kofferraum')).toBe('on');
+    home.call('button', 'press', {}, { entity_id: 'button.xpeng_l03_fenster_schliessen' });
+    expect(home.value('binary_sensor.xpeng_l03_fenster')).toBe('off');
+    home.call('select', 'select_option', { option: 'Stufe 1' }, { entity_id: 'select.xpeng_l03_sitzheizung' });
+    expect(home.value('select.xpeng_l03_sitzheizung')).toBe('Stufe 1');
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    vi.advanceTimersByTime(2000);
+    expect(home.value('select.xpeng_l03_sitzheizung')).toBe('Aus');
+    expect(home.value(CAR.climate)).toBe('heat_cool');
+  });
+
+  it('laesst Dauerlicht mit Ende setzen und merkt sich, was vor Alles aus brannte', () => {
+    const home = new DemoHome();
+    home.call('script', 'dauerlicht', { stunden: 3 });
+    expect(home.value('input_boolean.kuche_automatisch_aus')).toBe('off');
+    expect(home.value('switch.kuchenlampe')).toBe('on');
+    const until = () => Number(home.attr('input_datetime.kuche_dauerlicht_bis', 'timestamp'));
+    expect(until() * 1000 - Date.now()).toBeGreaterThan(2.9 * 3_600_000);
+    home.call('input_datetime', 'set_datetime', { timestamp: 0 }, { entity_id: 'input_datetime.kuche_dauerlicht_bis' });
+    expect(until()).toBe(0);
+    home.call('input_text', 'set_value', { value: 'x' }, { entity_id: 'input_text.licht_vor_alles_aus' });
+    expect(home.value('input_text.licht_vor_alles_aus')).toBe('x');
+  });
+
+  it('meldet Fahrten des Golfs passend zum Kilometerstand', () => {
+    const now = Date.now(); const from = now - 7 * 86_400_000;
+    const trips = golfTrips(from, now);
+    const days = odometerRows(from, now, ODOMETER.golf, golfKm);
+    expect(days.at(-1)!.state).toBe(ODOMETER.golf);
+    expect(days.length).toBe(new Set(days.map((d) => new Date(d.start).toDateString())).size);
+    expect(trips.km.length).toBeGreaterThan(3);
+    expect(tripUse(trips, from).size).toBe(trips.km.length);
   });
 
   it('meldet Aenderungen an einer Liste', () => {

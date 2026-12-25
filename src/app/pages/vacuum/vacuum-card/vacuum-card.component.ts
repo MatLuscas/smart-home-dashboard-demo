@@ -4,6 +4,7 @@ import { HassService } from '../../../core/hass.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { upper } from '../../../shared/utils/format';
 import { VacuumAction, VacuumService } from '../../../core/vacuum.service';
+import { SegDragDirective } from '../../../shared/directives/seg-drag.directive';
 
 const STATE_TEXT: Record<string, string> = {
   docked: 'an der Station', cleaning: 'reinigt', returning: 'fährt zur Station', paused: 'pausiert',
@@ -18,7 +19,7 @@ const BUSY_TEXT: Record<VacuumAction, string> = {
   selector: 'wd-vacuum-card',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SegDragDirective],
   templateUrl: './vacuum-card.component.html',
   styleUrl: './vacuum-card.component.scss',
 })

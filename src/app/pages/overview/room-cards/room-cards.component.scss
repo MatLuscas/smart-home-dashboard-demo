@@ -18,8 +18,9 @@
   text-align: left;
   min-height: 150px;
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    background 0.25s,
+    border-color 0.25s,
+    scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 @media (hover: hover) {
   .room:hover {
@@ -60,9 +61,7 @@
   font-weight: 500;
   margin-top: 12px;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .short {
   display: none;

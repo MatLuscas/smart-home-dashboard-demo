@@ -1,14 +1,31 @@
 @use 'shared';
 
-/* Ohne Kachel nimmt die Leiste keinen Platz (sonst bliebe die Luft zwischen den Bloecken) */
-:host(.empty) {
-  display: none;
-}
 /* Nebeneinander, so viele wie passen, weitere brechen um; eine allein fuellt die Zeile */
 :host {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
+}
+/* Ohne Kachel nimmt die Leiste auch die Luft zum naechsten Block zurueck, im selben Zug wie die Kachel: sonst springt der Rest nach */
+:host(.no-tile) {
+  margin-bottom: calc(-1 * var(--strip-gap, 0px));
+}
+:host(.settled) {
+  transition: margin-bottom 0.25s ease-in;
+}
+:host(.settled:not(.no-tile)) {
+  transition: margin-bottom 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* Neben „Alles aus“ liegen alte und neue Kachel uebereinander, die neue blendet darueber ein. Die Hoehe reicht fuer jede */
+:host(.lead) {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100px;
+}
+:host(.lead) .live {
+  grid-area: 1 / 1;
+}
+:host(.lead) .fade-in {
+  z-index: 1;
 }
 .live {
   border: 0;
@@ -19,6 +36,30 @@
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
+}
+.live.grow-in {
+  animation: grow 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.live.shrink-out {
+  animation: grow 0.25s ease-in reverse forwards;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    max-height: 0;
+    padding-block: 0;
+    overflow: hidden;
+  }
+  to {
+    max-height: 130px;
+    overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live.grow-in,
+  .live.shrink-out {
+    animation-duration: 1ms;
+  }
 }
 .big {
   font-size: 22px;
@@ -32,11 +73,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  white-space: nowrap;
-}
-.what > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .spark {
   display: flex;

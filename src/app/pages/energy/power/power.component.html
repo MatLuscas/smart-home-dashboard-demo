@@ -1,7 +1,15 @@
 <!-- Am Handy heftet die Strom-Kachel klein oben an, solange die Geraete darunter durchlaufen (.pin umfasst beide) -->
-<div class="pin">
+<div
+  class="pin"
+  [class.folding]="fold()"
+  [style.--h.px]="fold()?.height"
+  [style.--title.px]="fold()?.title"
+  [style.--sum.px]="fold()?.summary"
+  [style.--by.px]="fold()?.by"
+  [style.--p]="fold()?.p"
+>
   <span #pinMark class="pin-mark"></span>
-  <section class="card chart-card" [class.compact]="compact()" aria-label="Strom">
+  <section class="card chart-card" [class.shrunk]="(fold()?.p ?? 0) > 0.3" aria-label="Strom">
     <div class="card-title">
       <h2>Strom</h2>
       @if (range() === 'day') {
@@ -32,7 +40,7 @@
           }
         </div>
         @if (usage()) {
-          <div class="stats" role="group" aria-label="Verbrauch">
+          <div class="stats" [wdSwap]="swap()" role="group" aria-label="Verbrauch">
             @for (s of tiles(); track s.id) {
               <div
                 class="stat"
@@ -57,9 +65,18 @@
             }
           </div>
         }
+        @if (fold() && today(); as t) {
+          <div class="mini" aria-hidden="true">
+            <span class="muted small">{{ t.label }}</span>
+            <span class="amount"
+              ><b class="num">{{ t.value }}</b
+              ><span class="muted small num">{{ t.cost }}</span></span
+            >
+          </div>
+        }
       </div>
 
-      <div class="viz">
+      <div class="viz" [wdSwap]="swap()">
         @if (range() === 'day') {
           @if (chart(); as c) {
             <figure [attr.aria-label]="'Leistung, ' + c.summary">
@@ -158,6 +175,8 @@
                 }
               </div>
             </figure>
+          } @else if (!power.trace()) {
+            <figure class="wait" aria-label="Lädt"><div class="skeleton"></div></figure>
           }
         } @else if (period(); as pd) {
           <div class="hour-head small">
@@ -206,6 +225,7 @@
       </div>
     </div>
   </section>
+  <span class="pin-space"></span>
 
   <section class="card loads-card" aria-label="Geräte">
     <div class="card-title">
@@ -270,9 +290,7 @@
                       ><wd-icon [name]="pd.icons.length === 1 ? pd.icons[0] : 'bolt'" [size]="16"
                     /></span>
                     <span class="grow"
-                      >Wird erkannt<span class="muted small num block cut">{{
-                        pd.detail
-                      }}</span></span
+                      >Wird erkannt<span class="muted small num block">{{ pd.detail }}</span></span
                     >
                     <span class="val"
                       ><b class="num">{{ pd.value }}</b
@@ -349,6 +367,8 @@
             </div>
           }
         </div>
+      } @else if (!power.trace()) {
+        <div class="skeleton rows" aria-label="Lädt"></div>
       }
     } @else if (period(); as pd) {
       @if (pd.rows.length) {
@@ -405,14 +425,14 @@
           [attr.aria-label]="
             opened() === 'price' ? 'Strompreis zuklappen' : 'Strompreis aufklappen'
           "
-          (click)="fold('price')"
+          (click)="flip('price')"
         >
           <wd-icon name="chevron" [size]="16" />
         </button>
       </div>
       <!-- Der grosse Preis gilt jetzt; unter Finger oder Maus der Stunde in der Kurve -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
-      <div class="fold price-stats" (click)="fold('price')">
+      <div class="fold price-stats" (click)="flip('price')">
         @if (pr.picked ?? pr.now; as n) {
           <div class="stat">
             <div class="now">
@@ -498,14 +518,14 @@
         class="btn sm icon fold-btn"
         [attr.aria-expanded]="opened() === 'year'"
         [attr.aria-label]="opened() === 'year' ? 'Pro Jahr zuklappen' : 'Pro Jahr aufklappen'"
-        (click)="fold('year')"
+        (click)="flip('year')"
       >
         <wd-icon name="chevron" [size]="16" />
       </button>
     </div>
     @if (bill(); as b) {
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
-      <div class="fold" (click)="fold('year')">
+      <div class="fold" (click)="flip('year')">
         <div class="bill-result">
           @if (b.hasPrepay) {
             <b class="num" [class.good]="b.gain" [class.bad]="!b.gain">{{ b.result }}</b>
@@ -569,6 +589,8 @@
           </div>
         </div>
       </div>
+    } @else if (!power.daysLoaded()) {
+      <div class="skeleton" aria-label="Lädt"></div>
     } @else {
       <div class="empty">Noch zu wenig Verlauf</div>
     }
@@ -600,7 +622,7 @@
                   <h3 class="grow">Bisher</h3>
                 } @else {
                   <span class="picker grow"
-                    >ab {{ dayText(t.from) }}
+                    >Ab {{ dayText(t.from) }}
                     <input
                       type="date"
                       [value]="t.from"

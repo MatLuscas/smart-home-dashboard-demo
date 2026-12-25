@@ -1,0 +1,99 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      @if (month() !== null) {
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Alle Monate"
+          (click)="month.set(null)"
+        >
+          <wd-icon name="back" [size]="18" />
+        </button>
+      }
+      <h2>{{ title() }}</h2>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Schließen"
+        title="Schließen"
+        (click)="close()"
+      >
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body body">
+      @if (month() === null) {
+        <div class="years">
+          <button
+            type="button"
+            class="btn sm icon"
+            aria-label="Voriges Jahr"
+            [disabled]="!canBack()"
+            (click)="show(year() - 1)"
+          >
+            <wd-icon name="back" [size]="18" />
+          </button>
+          <b class="num">{{ year() }}</b>
+          <button
+            type="button"
+            class="btn sm icon"
+            aria-label="Nächstes Jahr"
+            [disabled]="!canNext()"
+            (click)="show(year() + 1)"
+          >
+            <wd-icon name="chevron" [size]="18" />
+          </button>
+        </div>
+        @if (ready()) {
+          <div class="sums" animate.enter="fade-in">
+            <div class="stat">
+              <span class="muted small">Im Jahr</span><b class="num big">{{ view().total.cost }}</b
+              ><span class="muted small num">{{ view().total.kwh }}</span>
+            </div>
+            @if (view().average; as a) {
+              <div class="stat">
+                <span class="muted small">Ø im Monat</span><b class="num big">{{ a.cost }}</b
+                ><span class="muted small num">{{ a.kwh }}</span>
+              </div>
+            }
+          </div>
+          <div class="row-list" animate.enter="fade-in">
+            @for (m of view().months; track m.month) {
+              <button type="button" class="line month" (click)="month.set(m.month)">
+                <span class="name"
+                  ><span>{{ m.name }}</span>
+                  @if (m.note) {
+                    <span class="muted small">{{ m.note }}</span>
+                  }
+                </span>
+                <span class="bar" [style.--level.%]="m.level"><span class="blue"></span></span>
+                <span class="num muted small amount">{{ m.kwh }}</span>
+                <b class="num cost">{{ m.cost }}</b>
+                <wd-icon name="chevron" [size]="16" class="muted" />
+              </button>
+            } @empty {
+              <p class="muted small">Keine Ladevorgänge</p>
+            }
+          </div>
+        }
+      } @else {
+        <div class="row-list" animate.enter="fade-in">
+          @for (s of sessions(); track s.key) {
+            <div class="line">
+              <span class="when"
+                ><span>{{ s.day }}</span
+                ><span class="muted small num">{{ s.time }}</span></span
+              >
+              <span class="num">{{ s.kwh }}</span>
+              <b class="num cost">{{ s.cost }}</b>
+            </div>
+          } @empty {
+            <p class="muted small">Keine Ladevorgänge</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</dialog>

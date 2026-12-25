@@ -1,0 +1,310 @@
+<div class="col">
+  <section class="card car" [attr.aria-label]="car().name">
+    <div class="card-title">
+      <h2 class="who" [attr.aria-label]="car().name">
+        @if (car().brand; as brand) {
+          <wd-brand [name]="brand" [size]="26" />
+        }
+        @if (car().plate; as plate) {
+          <wd-plate class="plate" [value]="plate" [hu]="todo.hu(car().name) || car().hu" />
+        } @else {
+          {{ car().name }}
+        }
+      </h2>
+      @for (d of dates.soon(); track d.uid) {
+        <button type="button" class="pill sm due long num" [class]="d.tone" (click)="dates.open()">
+          {{ d.text }}
+        </button>
+      }
+      @if (dates.brief(); as d) {
+        <button type="button" class="pill sm due brief" [class]="d.tone" (click)="dates.open()">
+          {{ d.text }}
+        </button>
+      }
+      @if (charging()) {
+        <span class="pill blue sm" animate.enter="fade-in" animate.leave="fade-out"
+          >Lädt
+          @if (control()?.power; as kw) {
+            <span class="kw num">{{ kw }}</span>
+          }
+        </span>
+      }
+      <button
+        type="button"
+        class="btn sm icon calendar"
+        [attr.aria-label]="'Termine ' + car().name"
+        title="Termine"
+        (click)="dates.open()"
+      >
+        <wd-icon name="calendar" [size]="18" />
+      </button>
+    </div>
+    @if (image() || levels().length) {
+      <div class="stage-row">
+        <!-- track: ein neues Auto bekommt ein neues Bild, sonst steht das alte da, bis das neue geladen ist -->
+        @for (src of image() ? [image()] : []; track src) {
+          <div class="car-studio">
+            <div class="car-stage">
+              <img class="car-img" [src]="src" [alt]="car().name" />
+              @if (car().frontPlate && car().plate; as plate) {
+                <wd-plate
+                  class="car-plate"
+                  [class.xpeng]="car().brand === 'xpeng'"
+                  [value]="plate"
+                  [front]="true"
+                  aria-hidden="true"
+                />
+              }
+            </div>
+            @if (actions.any()) {
+              <button
+                type="button"
+                class="car-open"
+                [attr.aria-label]="car().name + ' steuern'"
+                (click)="actions.open()"
+              >
+                <span class="signs" [wdSwap]="actions.signKey()">
+                  @for (t of actions.signs(); track t.id) {
+                    <span
+                      class="tone-icon lg"
+                      [class]="t.tone"
+                      role="img"
+                      [attr.aria-label]="t.name + ' ' + t.state"
+                      ><wd-car-part [part]="t.icon" [open]="t.open"
+                    /></span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        }
+        @if (levels().length) {
+          <div class="levels">
+            @for (l of levels(); track l.id) {
+              <div class="level" [class.power]="l.id === 'soc' && control()">
+                @if (l.id === 'soc' && control(); as k) {
+                  <button
+                    type="button"
+                    class="btn sm icon toggle"
+                    [class.on]="k.on"
+                    [attr.aria-pressed]="k.on"
+                    [attr.aria-label]="k.on ? 'Laden stoppen' : 'Laden starten'"
+                    [title]="k.on ? 'Laden stoppen' : 'Laden starten'"
+                    (click)="toggleCharge()"
+                  >
+                    <wd-icon name="power" [size]="18" />
+                  </button>
+                }
+                <span class="name muted small"
+                  ><wd-icon [name]="l.icon" [size]="16" />{{ l.name }}</span
+                >
+                <span
+                  class="track"
+                  role="img"
+                  [attr.aria-label]="l.name + ' ' + l.value + ' Prozent'"
+                  [style.--level.%]="l.value"
+                  ><span class="fill" [class]="l.tone" [class.charging]="l.charging"></span>
+                  @if (l.id === 'soc' && control()?.goal; as goal) {
+                    <span class="mark" [style.--goal]="goal / 100"></span>
+                  }
+                </span>
+                @if (l.id === 'soc' && control()) {
+                  <button
+                    type="button"
+                    class="curve"
+                    [attr.aria-label]="'Ladekurve und Ladeziel ' + car().name"
+                    (click)="chargeDlg.open()"
+                  ></button>
+                }
+                <b class="num percent">{{ l.value }} %</b>
+                <span class="num range muted">{{ l.range }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (odometer()) {
+      <div class="facts">
+        <div class="stat">
+          <span class="muted small">Kilometerstand</span><b class="num">{{ odometer() }}</b>
+        </div>
+        @if (trips(); as t) {
+          <div class="stat">
+            <span class="muted small">Heute</span><b class="num">{{ t.today }}</b>
+          </div>
+        }
+        @if (full(); as f) {
+          <div class="stat" animate.enter="fade-in" animate.leave="fade-out">
+            <span class="muted small">{{ fullLabel() }}</span><b class="num">{{ f }}</b>
+          </div>
+        }
+      </div>
+    }
+    @if (empty()) {
+      <div class="empty">Noch nicht verbunden</div>
+    }
+    <div class="controls">
+      <wd-car-climate [car]="car()" [extras]="actions.climate()" (act)="actions.act($event)" />
+      <wd-car-actions #actions [car]="car()" />
+    </div>
+  </section>
+  <!-- Eine Wallbox fuer beide Autos. Am iPad ist hier kein Platz, dort steht sie bei den Summen vom Laden -->
+  <section
+    class="card box-card"
+    [class.in-sums]="charge() && wallbox().connected"
+    aria-label="Wallbox"
+  >
+    <div class="session wallbox">
+      <span class="tone-icon lg" [class.blue]="wallbox().active"
+        ><wd-icon name="wallbox" [size]="16"
+      /></span>
+      <span class="when"
+        ><span>Wallbox</span>
+        @if (wallbox().connected) {
+          <span class="muted small num">Heute {{ wallbox().today }} · {{ wallbox().cost }}</span>
+        }
+      </span>
+      @if (wallbox().connected) {
+        <b class="num" [wdSwap]="wallbox().active">{{
+          wallbox().active ? wallbox().power : 'Bereit'
+        }}</b>
+      } @else {
+        <span class="muted small">Noch nicht verbunden</span>
+      }
+    </div>
+  </section>
+</div>
+<div class="col">
+  @if (trips(); as t) {
+    <section class="card fold-card trips" [class.open]="opened() === 'trips'" aria-label="Fahrten">
+      <div class="card-title">
+        <h2>Fahrten</h2>
+        <span class="muted small">7 Tage</span>
+        <button
+          type="button"
+          class="btn sm icon fold-btn"
+          [attr.aria-expanded]="opened() === 'trips'"
+          [attr.aria-label]="opened() === 'trips' ? 'Fahrten zuklappen' : 'Fahrten aufklappen'"
+          (click)="flip('trips')"
+        >
+          <wd-icon name="chevron" [size]="16" />
+        </button>
+      </div>
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
+      <div class="sums fold" (click)="flip('trips')">
+        <div class="stat">
+          <span class="muted small">Strecke</span><b class="num big">{{ t.week }}</b>
+          @if (t.average) {
+            <span class="muted small num">{{ t.average }}</span>
+          }
+          @if (t.change) {
+            <span class="muted small num">{{ t.change }}</span>
+          }
+        </div>
+        @if (t.kwh) {
+          <div class="stat">
+            <span class="muted small">Verbrauch</span><b class="num big">{{ t.kwh }}</b>
+            <span class="muted small num">{{ t.fuel }}</span>
+          </div>
+        }
+      </div>
+      <div class="fold-body">
+        <div>
+          <div class="row-list">
+            @for (d of t.days; track d.key) {
+              <div class="trip">
+                <span class="day"
+                  ><span>{{ d.name }}</span>
+                </span>
+                @if (d.km) {
+                  <span class="bar" [style.--level.%]="d.level"><span class="blue"></span></span>
+                  <span class="use"
+                    ><b class="num">{{ d.km }}</b>
+                    @if (d.use) {
+                      <span class="muted small num">{{ d.use }}</span>
+                    }
+                  </span>
+                } @else {
+                  <span class="muted none">Nicht gefahren</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+  @if (charge(); as ch) {
+    <section class="card fold-card charge" [class.open]="opened() === 'charge'" aria-label="Laden">
+      <div class="card-title">
+        <h2>Laden</h2>
+        <span class="muted small">{{ ch.month }}</span>
+        @if (trips()) {
+          <button
+            type="button"
+            class="btn sm icon fold-btn"
+            [attr.aria-expanded]="opened() === 'charge'"
+            [attr.aria-label]="opened() === 'charge' ? 'Laden zuklappen' : 'Laden aufklappen'"
+            (click)="flip('charge')"
+          >
+            <wd-icon name="chevron" [size]="16" />
+          </button>
+        }
+      </div>
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Aufklappen geht auch ueber den Knopf in der Titelzeile -->
+      <div class="sums" [class.fold]="trips()" (click)="flip('charge')">
+        <div class="stat">
+          <span class="muted small">Strom</span><b class="num big">{{ ch.cost }}</b
+          ><span class="muted small num">{{ ch.kwh }}</span>
+        </div>
+        <div class="stat">
+          <span class="muted small">Ladevorgänge</span><b class="num big">{{ ch.count }}</b
+          ><span class="muted small num">{{ ch.average }}</span>
+        </div>
+        @if (wallbox().connected) {
+          <div class="stat box">
+            <span class="muted small">Wallbox</span
+            ><b class="num big" [wdSwap]="wallbox().active">{{
+              wallbox().active ? wallbox().power : 'Bereit'
+            }}</b
+            ><span class="muted small num">Heute {{ wallbox().today }}</span>
+          </div>
+        }
+      </div>
+      <div class="fold-body">
+        <div>
+          <div class="row-list">
+            @for (s of ch.sessions; track s.key) {
+              <div class="session">
+                <span class="tone-icon lg" [class.blue]="s.running"
+                  ><wd-icon name="plug" [size]="16"
+                /></span>
+                <span class="when"
+                  ><span>{{ s.day }}</span
+                  ><span class="muted small num">{{ s.time }}</span></span
+                >
+                <span class="num">{{ s.kwh }}</span>
+                <b class="num cost">{{ s.cost }}</b>
+              </div>
+            }
+          </div>
+          <button type="button" class="more" (click)="history.open()">
+            <span class="grow">Alle Monate</span><wd-icon name="chevron" [size]="16" />
+          </button>
+        </div>
+      </div>
+    </section>
+  }
+</div>
+
+<wd-car-charge
+  #chargeDlg
+  [car]="car()"
+  [on]="control()?.on ?? false"
+  [goal]="control()?.goal ?? null"
+  [charging]="charging()"
+  (toggled)="toggleCharge()"
+/>
+<wd-car-dates #dates [car]="car().name" [odometer]="odometerKm()" />
+<wd-car-history #history [car]="car().name" [today]="today()" />

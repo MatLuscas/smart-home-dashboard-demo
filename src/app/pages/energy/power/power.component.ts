@@ -31,6 +31,10 @@ import {
 } from '../../../core/power.calc';
 import { BASE_ID, PowerService } from '../../../core/power.service';
 import { BLOCK_W, NO_LOAD, findBlocks, makeMark } from '../../../core/power.learn';
+import { SegDragDirective } from '../../../shared/directives/seg-drag.directive';
+import { Fold, Natural, foldAt } from './fold.calc';
+import { SoftCloseDirective } from '../../../shared/directives/soft-close.directive';
+import { SwapDirective } from '../../../shared/directives/swap.directive';
 
 const num = (raw: string) =>
   parseFloat(raw.replace(/\./g, raw.includes(',') ? '' : '.').replace(',', '.'));
@@ -103,6 +107,27 @@ function joinNames(names: string[]) {
   return `${tails.slice(0, -1).join(', ')} und ${tails[tails.length - 1]}`;
 }
 
+/** So weit unter der Kante des Scrollbereichs haengt die Kachel (Rand der Seite 28 px, `top: -16px`) */
+const PIN_TOP = 12;
+
+/** Der Scrollbereich der Seite, ueber die Grenzen der Komponenten hinweg */
+function scroller(el: HTMLElement): HTMLElement | null {
+  let n: Element | null = el;
+  while (n && n.localName !== 'main')
+    n = n.parentElement ?? (n.getRootNode() as ShadowRoot).host ?? null;
+  return n as HTMLElement | null;
+}
+
+/** Hoehen der Kachel in voller Groesse */
+function natural(card: HTMLElement): Natural {
+  const top = (sel: string) => card.querySelector(sel)!.getBoundingClientRect();
+  return {
+    height: card.offsetHeight,
+    title: top('.summary').top - top('.card-title').top,
+    summary: top('.summary').height,
+  };
+}
+
 /**
  * Strom vom IOmeter: Leistung jetzt, Verbrauch heute, im Monat und im Jahr mit Kosten, der Leistungsverlauf von heute mit
  * den erkannten Geraeten, Balken je Tag oder Monat fuer laengere Zeitraeume und die Hochrechnung aufs Jahr gegen den Abschlag. Preis, Grundpreis und Abschlag stehen im Dialog „Tarif“;
@@ -112,7 +137,7 @@ function joinNames(names: string[]) {
   selector: 'wd-power',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SegDragDirective, SoftCloseDirective, SwapDirective],
   templateUrl: './power.component.html',
   host: { '[class.priced]': '!!prices()' },
   styleUrl: './power.component.scss',
@@ -120,7 +145,7 @@ function joinNames(names: string[]) {
 export class PowerComponent {
   protected readonly ha = inject(HassService);
   private readonly svc = inject(MetersService);
-  private readonly power = inject(PowerService);
+  protected readonly power = inject(PowerService);
   protected readonly price = this.power.price;
   protected readonly draft = signal<Tariff[] | null>(null);
   protected readonly saving = signal(false);
@@ -133,6 +158,8 @@ export class PowerComponent {
     { id: 'year', label: 'Jahr' },
   ];
   protected readonly range = signal<Range>('day');
+  /** Zaehlt die Wechsel des Zeitraums, damit der Inhalt einblendet */
+  protected readonly swap = signal(0);
   /** Stelle unter dem Zeiger im Verlauf, 0 bis 1 */
   protected readonly hover = signal<number | null>(null);
   /** Herangezoomter Ausschnitt des Verlaufs; ohne ihn die letzten `live` Stunden bis jetzt */
@@ -195,35 +222,43 @@ export class PowerComponent {
           ]
         : []),
       // Monat und Jahr stehen nicht mehr hier: das Jahr zeigt „Pro Jahr“
-      ...u.stats
-        .slice(0, 1)
-        .map((s, i) => ({
-          ...s,
-          label: i === 0 ? `Heute bis ${hm(Date.now())}` : s.label,
-          id: `s${i}`,
-          notes: notes[i] ?? [],
-        })),
+      ...u.stats.slice(0, 1).map((s, i) => ({
+        ...s,
+        label: i === 0 ? `Heute bis ${hm(Date.now())}` : s.label,
+        id: `s${i}`,
+        notes: notes[i] ?? [],
+      })),
     ];
   });
-  /** Am Handy: die Strom-Kachel heftet oben an und wird klein, sobald sie oben ankommt */
-  protected readonly compact = signal(false);
+  /** Am Handy heftet die Strom-Kachel oben an und wird im Gleichschritt mit dem Scrollen klein; null in voller Groesse */
+  protected readonly fold = signal<Fold | null>(null);
+  protected readonly today = computed(() => this.tiles().find((t) => t.id === 's0') ?? null);
   private readonly pinMark = viewChild<ElementRef<HTMLElement>>('pinMark');
 
   constructor() {
     const destroy = inject(DestroyRef);
     this.power.start(destroy);
     afterNextRender(() => {
-      // Die Marke steht direkt ueber der Kachel: ist sie oben hinaus, haengt die Kachel oben. Sie bewegt sich nicht mit,
-      // wenn die Kachel kleiner wird, so springt es an der Grenze nicht hin und her. Oben hinaus heisst: in der oberen
-      // Haelfte verschwunden. In der HA-App beginnt der Scrollbereich erst unter der Statusleiste, die Marke ist dort beim
-      // Verschwinden noch nicht ueber 0, und danach meldet sich der Observer nicht mehr
       const mark = this.pinMark()?.nativeElement;
-      if (!mark) return;
-      const io = new IntersectionObserver(([e]) =>
-        this.compact.set(!e.isIntersecting && e.boundingClientRect.top < window.innerHeight / 2),
-      );
-      io.observe(mark);
-      destroy.onDestroy(() => io.disconnect());
+      const main = mark && scroller(mark);
+      if (!main) return;
+      const phone = window.matchMedia('(max-width: 767px)');
+      const update = () => {
+        // Die Marke steht dort, wo die Kachel ohne Anheften stuende
+        const past = phone.matches
+          ? main.getBoundingClientRect().top + PIN_TOP - mark.getBoundingClientRect().top
+          : 0;
+        const now = this.fold();
+        const next =
+          past > 0 ? foldAt(now ?? natural(mark.nextElementSibling as HTMLElement), past) : null;
+        if (next?.by !== now?.by) this.fold.set(next);
+      };
+      main.addEventListener('scroll', update, { passive: true });
+      phone.addEventListener('change', update);
+      destroy.onDestroy(() => {
+        main.removeEventListener('scroll', update);
+        phone.removeEventListener('change', update);
+      });
     });
   }
 
@@ -574,10 +609,10 @@ export class PowerComponent {
     const names = p.loads.map((l) => l.name);
     return {
       icons: p.loads.map((l) => l.icon),
-      detail: `seit ${hm(p.from)} · ${names.length > 1 ? `${names.slice(0, -1).join(', ')} oder ${names[names.length - 1]}` : names[0]}`,
+      detail: `Seit ${hm(p.from)} · ${names.length > 1 ? `${names.slice(0, -1).join(', ')} oder ${names[names.length - 1]}` : names[0]}`,
       value: `≈ ${kwh(p.kwh)}`,
       cost: euro(p.kwh * this.power.priceAt()(p.from), 2),
-      now: `jetzt ${watts(Math.max(0, w))}`,
+      now: `Jetzt ${watts(Math.max(0, w))}`,
     };
   });
 
@@ -1181,6 +1216,7 @@ export class PowerComponent {
   });
 
   protected setRange(r: Range) {
+    if (r !== this.range()) this.swap.update((n) => n + 1);
     this.range.set(r);
     this.pick.set(null);
     this.sel.set(null);
@@ -1188,6 +1224,7 @@ export class PowerComponent {
 
   /** Letzte 24, 12, 6 oder 3 Stunden bis jetzt */
   protected showLast(h: number) {
+    if (this.zoom() || h !== this.live()) this.swap.update((n) => n + 1);
     this.zoom.set(null);
     this.live.set(h);
     this.sel.set(null);
@@ -1569,7 +1606,12 @@ export class PowerComponent {
     const last = bars[bars.length - 1];
     const curve = line.replace(/^M[^C]*/, '');
     const dots = [
-      ...(flat ? [] : [{ ...at(min.t), tone: 'green' }, { ...at(max.t), tone: 'red' }]),
+      ...(flat
+        ? []
+        : [
+            { ...at(min.t), tone: 'green' },
+            { ...at(max.t), tone: 'red' },
+          ]),
       ...bars.filter((b) => b.now).map((b) => ({ ...b, tone: 'blue' })),
     ].map((b) => ({ x: b.x, y: b.y, tone: b.tone }));
     // Alle 6 Stunden eine Marke, um Mitternacht der Wochentag
@@ -1577,7 +1619,10 @@ export class PowerComponent {
     for (let t = start; t <= end; t += HOUR) {
       const h = new Date(t).getHours();
       if (h % 6 === 0 && t > start && t < end) {
-        ticks.push({ x: ((t - start) / span) * 100, label: h === 0 ? WEEKDAY.format(t).slice(0, 2) : `${h}:00` });
+        ticks.push({
+          x: ((t - start) / span) * 100,
+          label: h === 0 ? WEEKDAY.format(t).slice(0, 2) : `${h}:00`,
+        });
       }
     }
     const cur = slots.find((s) => s.from <= now && s.to > now);
@@ -1594,7 +1639,9 @@ export class PowerComponent {
       ticks,
       bars,
       picked: picked === null ? null : (bars[picked] ?? null),
-      now: cur ? { num: decimal(cur.price * 100, 1), level: level(cur.price), when: `bis ${hm(cur.to)}` } : null,
+      now: cur
+        ? { num: decimal(cur.price * 100, 1), level: level(cur.price), when: `bis ${hm(cur.to)}` }
+        : null,
       title: 'Ab jetzt',
       mean: `Ø ${cent(mean)}`,
       low: { value: cent(lo), when: label(min.t) },
@@ -1621,11 +1668,26 @@ export class PowerComponent {
     const lo = Math.min(...future.map((h) => h.v));
     const hi = Math.max(...future.map((h) => h.v));
     const day0 = today();
-    const days: { key: number; name: string; rows: { key: number; label: string; value: string; tone: string; now: boolean; past: boolean }[] }[] = [];
+    const days: {
+      key: number;
+      name: string;
+      rows: {
+        key: number;
+        label: string;
+        value: string;
+        tone: string;
+        now: boolean;
+        past: boolean;
+      }[];
+    }[] = [];
     for (const h of hours) {
       const d = new Date(h.t).setHours(0, 0, 0, 0);
       if (days[days.length - 1]?.key !== d) {
-        days.push({ key: d, name: d === day0 ? 'Heute' : d === nextDay(day0) ? 'Morgen' : WEEKDAY.format(d), rows: [] });
+        days.push({
+          key: d,
+          name: d === day0 ? 'Heute' : d === nextDay(day0) ? 'Morgen' : WEEKDAY.format(d),
+          rows: [],
+        });
       }
       const past = h.t + HOUR <= now;
       days[days.length - 1].rows.push({
@@ -1670,7 +1732,7 @@ export class PowerComponent {
 
   /** Aufgeklappte Karte rechts, hoechstens eine; zu Beginn die Hochrechnung */
   protected readonly opened = signal<'price' | 'year' | null>('year');
-  protected fold(card: 'price' | 'year') {
+  protected flip(card: 'price' | 'year') {
     this.opened.set(this.opened() === card ? null : card);
     this.pricePick.set(null);
   }
@@ -1702,7 +1764,7 @@ export class PowerComponent {
               sign: '−',
               kind: 'fixed',
               name: 'Grundpreis',
-              detail: 'pro Jahr',
+              detail: 'Pro Jahr',
               value: euro(t.base),
             },
           ]
@@ -1712,7 +1774,7 @@ export class PowerComponent {
       hasPrepay: t.prepayment > 0,
       gain,
       result: t.prepayment > 0 ? `≈ ${euro(Math.abs(b.balance))}` : `≈ ${euro(b.cost)}`,
-      basis: u.days === 1 ? 'aus 1 Tag' : `aus ${u.days} Tagen`,
+      basis: u.days === 1 ? 'Aus 1 Tag' : `Aus ${u.days} Tagen`,
       prepaid: euro(b.prepaid),
       cost: euro(b.cost),
       paidBar: [

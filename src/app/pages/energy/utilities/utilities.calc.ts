@@ -1,4 +1,4 @@
-import { HEATING_WEATHER, Meter } from '../../../core/config';
+import { HEATING_WEATHER, Meter, PastBill } from '../../../core/config';
 import { MonthBar, MonthWeather, Reading, monthly } from '../../../core/meters.calc';
 
 export const fmt = (v: number, d: number) =>
@@ -112,4 +112,46 @@ export function buildHistory(
     else years.push({ year, count: 1 });
   }
   return { meter, rows: rows.reverse(), charts, months, years, pickIndex, pick, compare, yearly };
+}
+
+const month = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('de-DE', { month: 'short' });
+
+/**
+ * Die letzten beiden Abrechnungen nebeneinander. Betraege pro Monat, weil eine Abrechnung nach einem Einzug nur einen Teil
+ * des Jahres abdeckt. Teurer ist `up`; ein Posten, den es nur in einer gibt, hat keine Veraenderung.
+ */
+export function compareBills(bills: PastBill[]) {
+  if (bills.length < 2) return null;
+  const pair = [...bills].sort((a, b) => a.year - b.year).slice(-2);
+  const total = (b: PastBill) => b.costs.reduce((a, c) => a + c.cost, 0);
+  const perMonth = (b: PastBill, v: number) => v / (b.to - b.from + 1);
+  const row = (name: string, [then, now]: (number | undefined)[]) => {
+    const pct = then && now !== undefined ? Math.round((now / then - 1) * 100) : null;
+    return {
+      name, values: [then, now].map((v) => (v === undefined ? '–' : fmt(v, 2))),
+      change: pct === null ? '–' : `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)} %`,
+      up: (pct ?? 0) > 0, down: (pct ?? 0) < 0,
+    };
+  };
+  const names = (key: (b: PastBill) => { name: string }[]) => [...new Set(pair.flatMap((b) => key(b).map((x) => x.name)))];
+  return {
+    years: pair.map((b) => {
+      const balance = b.prepaid - total(b);
+      return {
+        year: b.year, span: b.from === 1 && b.to === 12 ? '' : `${month(b.from)} bis ${month(b.to)}`,
+        result: `${fmt(Math.abs(balance), 2)} €`, gain: balance >= 0,
+      };
+    }),
+    costs: [
+      ...names((b) => b.costs).map((name) => row(name, pair.map((b) => {
+        const c = b.costs.find((x) => x.name === name)?.cost;
+        return c === undefined ? undefined : perMonth(b, c);
+      }))),
+      { ...row('Gesamt', pair.map((b) => perMonth(b, total(b)))), total: true },
+    ],
+    prices: names((b) => b.prices).map((name) => ({
+      ...row(name, pair.map((b) => b.prices.find((x) => x.name === name)?.price)),
+      unit: pair.flatMap((b) => b.prices).find((x) => x.name === name)!.unit,
+    })),
+  };
 }

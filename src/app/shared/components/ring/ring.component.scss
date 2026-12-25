@@ -13,8 +13,14 @@ circle {
   fill: none;
   stroke-width: 9;
 }
+.thin {
+  stroke-width: 5;
+}
 .track {
   stroke: var(--wd-surface-3);
+}
+.track.thin {
+  stroke: none;
 }
 .value {
   stroke-linecap: round;

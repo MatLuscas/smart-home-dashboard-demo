@@ -24,20 +24,21 @@ Ein eigenes Dashboard für Home Assistant, gebaut als Angular-App. Die echte Ver
 |---|---|
 | ![Räume](docs/screenshots/raeume.png) Räume | ![Licht](docs/screenshots/licht.png) Licht dimmen und färben |
 | ![Raumklima](docs/screenshots/raumklima.png) Raumklima mit offenen Fenstern | ![Fernbedienung](docs/screenshots/fernbedienung.png) Fernbedienung |
-| ![Saugroboter](docs/screenshots/saugroboter.png) Saugroboter | ![Auto](docs/screenshots/energie-auto.png) E-Auto (im Test) |
+| ![Saugroboter](docs/screenshots/saugroboter.png) Saugroboter | ![Auto](docs/screenshots/energie-auto.png) E-Auto mit Steuerung |
 | ![Nebenkosten](docs/screenshots/nebenkosten.png) Nebenkosten | ![Haushalt](docs/screenshots/haushalt.png) Haushalt |
-| ![Einstellungen](docs/screenshots/einstellungen.png) Automationen | ![Räume am Handy](docs/screenshots/mobil-raeume.png) Räume am Handy |
+| ![Einstellungen](docs/screenshots/einstellungen.png) Automationen | ![Auto am Handy](docs/screenshots/mobil-auto.png) Hybrid am Handy |
+| ![Räume am Handy](docs/screenshots/mobil-raeume.png) Räume am Handy | |
 
 </details>
 
 ## Was kann das System
 
-- **Übersicht:** Grundriss der Wohnung (erstellt mit Claude) mit allen Lichtern, Fenstern, Türschloss und Rollladen zum Antippen. Daneben, was gerade wichtig ist (z. B. Trockner, Waschmaschine, Fahrzeiten), der aktuelle Stromverbrauch, Wetter mit Vorhersage, Musik und ein Müllkalender. Oben stehen nur Hinweise, die gerade zählen, etwa „3 Lichter an“ oder „Restmülltonne morgen“.
-- **Räume:** Jeder Raum mit seinen Geräten, Lichtstimmungen und Raumklima. Lichter lassen sich dimmen, färben oder auf adaptives Licht stellen (ebenso im Grundriss per Long Press). Das Raumklima zeigt Temperatur und Luftfeuchte im Verlauf, zusammen mit den Zeiten, in denen ein Fenster offen war. Dazu eine Fernbedienung für den Fernseher.
+- **Übersicht:** Grundriss der Wohnung (erstellt mit Claude) mit allen Lichtern, Fenstern, Türschloss und Rollladen zum Antippen. Daneben, was gerade wichtig ist (z. B. Trockner, Waschmaschine, Fahrzeiten), der aktuelle Stromverbrauch, Wetter mit Vorhersage, Musik und ein Müllkalender. Oben stehen höchstens drei Hinweise, die gerade zählen, etwa „3 Lichter an“ oder „Restmülltonne morgen“. Nach „Alles aus“ lassen sich die Lichter fünf Minuten lang genau so wieder einschalten, wie sie waren.
+- **Räume:** Jeder Raum mit seinen Geräten, Lichtstimmungen und Raumklima. Lichter lassen sich dimmen, färben oder auf adaptives Licht stellen (ebenso im Grundriss per Long Press). Dauerlicht in der Küche endet nach einer gewählten Zeit von selbst. Das Raumklima zeigt Temperatur und Luftfeuchte im Verlauf, zusammen mit den Zeiten, in denen ein Fenster offen war. Dazu eine Fernbedienung für den Fernseher.
 - **Saugroboter:** Live-Karte mit Räumen, Sperrzonen und gefahrenem Weg, Reinigung einzelner Räume, Konfigurationen und feste Reinigungspläne.
 - **Energie:**
   - Strom: Verbrauch live und im Verlauf, Erkennung einzelner Geräte im Gesamtverbrauch (z.B. Trockner, Spülmaschine, Wasserkocher, E-Auto, Deckenlampen), dynamischer Stromtarif mit Viertelstundenpreisen und Hochrechnung der Jahresabrechnung. Teilweise werden die Geräte anhand der Leistungskurven erkannt und/oder bei Unklarheiten manuell zugeordnet. Diese Profile werden dann aber gespeichert und verbessern die Erkennung mit jedem Lauf (siehe Einstellungen).
-  - Auto: Ladestand, Laden mit Ladekurve und Ladeziel, Vorklimatisieren, Schloss und Türen, Fahrten je Tag mit Kosten. (Im Live-Betrieb mit 2 Autos)
+  - Auto: Ladestand und Tank, Laden mit Ladeziel, Vorklimatisieren, Schloss, Fahrten je Tag mit Verbrauch und Termine wie TÜV oder Ölwechsel nach Datum und Kilometern. Die Demo zeigt ein E-Auto und einen Hybrid.
   - Nebenkosten: Zählerstände und prognostizierte Abrechnung.
 - **Haushalt:** gemeinsame Einkaufsliste (Bring-Integration), wiederkehrende Aufgaben mit Fälligkeit, Wäsche (ermittelte Endzeit & „schon ausgeräumt?“), Müllabfuhr und Termine.
 - **Einstellungen:** rund 35 Automationen einzeln an- und ausschalten (Urlaub mit Licht-Simulation, Fenster bei Regen, Wäsche-Erinnerung beim Heimkommen, …), Batteriestände aller Sensoren, Verlauf, Netzwerkkonfigurationen und Serverinformationen, Geräteprofile für die Stromerkennung.
@@ -97,14 +98,14 @@ Wichtig ist mir von Anfang an aber gewesen, dass der Code so geschrieben ist, da
 
 ## Gerade im Test
 
-- **Neue Auto-Ansicht** (Ladekurve, Fahrten, Schnellaktionen): Das Auto ist bestellt, bis dahin läuft die Ansicht mit simulierten Daten.
+- **Steuerung fürs E-Auto** (Laden, Ladeziel, Klima, Schnellaktionen): Das Auto ist bestellt, bis dahin läuft die Steuerung mit simulierten Daten. Die Ansicht mit Füllständen, Fahrten und Terminen ist mit dem Hybrid schon im Alltag im Einsatz.
 - **Dynamischer Stromtarif:** Ich teste gerade, ob ein dynamischer Tarif für uns der richtige ist, daher ist auch das Auto mit simulierten Ladezyklen mit drin.
 
 ## Technik
 
 Angular 21 · TypeScript (Signals, zoneless) · SCSS · Home Assistant WebSocket API · Vitest · GitHub Actions
 
-- Über 20.000 Zeilen, 21 Test-Suites mit 149 Tests
+- Über 25.000 Zeilen, 33 Test-Suites mit 227 Tests
 - CI mit Lint, Tests, Typprüfung und Build, danach Deploy der Demo auf GitHub Pages
 - Die Demo (`src/app/demo/`) simuliert eine ganze Wohnung: Lichter, Stromverbrauch mit laufenden Geräten, ein ladendes E-Auto, den fahrenden Saugroboter. `?zeit=tag` oder `?zeit=abend` stellt die Tageszeit ein, `?seite=rooms|vacuum|energy|household` öffnet direkt eine Seite.
 
@@ -151,7 +152,7 @@ tools/        Generator für den Grundriss
 
 ---
 
-Foto des Xpeng L03: © XPENG (Konfigurator). Das Projekt ist privat, nicht kommerziell und steht in keiner Verbindung zu XPENG.
+Foto des Xpeng L03: Pressefoto, © XPENG, alle Rechte vorbehalten, bearbeitet; Felgen von [JustAnotherCarDesigner](https://commons.wikimedia.org/wiki/File:XPeng_Mona_L03_004.jpg), gemeinfrei (CC0). Foto des Golf 8 GTE: [© M 93](https://commons.wikimedia.org/wiki/File:VW_Golf_GTE_(VIII)_%E2%80%93_f_02012021.jpg), [CC BY-SA 3.0 DE](https://creativecommons.org/licenses/by-sa/3.0/de/deed.de), bearbeitet. Die Kennzeichen sind erfunden. Das Projekt ist privat, nicht kommerziell und steht in keiner Verbindung zu XPENG oder Volkswagen.
 
 Der Code ist zum Anschauen da. Wer etwas davon verwenden möchte, kann sich gern bei mir melden.
 

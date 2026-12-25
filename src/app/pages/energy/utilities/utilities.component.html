@@ -51,24 +51,97 @@
       <span class="grow">Rechnung</span
       ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showCalc()" />
     </button>
-    @if (showCalc()) {
-      <div class="row-list bill-lines">
-        @for (l of f.lines; track l.name) {
-          <div class="bill-line">
-            <span class="sign num muted">{{ l.sign }}</span>
-            <span class="sw" [class]="l.kind"></span>
-            <span class="grow"
-              ><b>{{ l.name }}</b
-              ><span class="muted small num block">{{ l.detail }}</span></span
-            >
-            <b class="num">{{ l.value }}</b>
+    <div class="reveal" [class.open]="showCalc()">
+      <div>
+        <div class="row-list bill-lines">
+          @for (l of f.lines; track l.name) {
+            <div class="bill-line">
+              <span class="sign num muted">{{ l.sign }}</span>
+              <span class="sw" [class]="l.kind"></span>
+              <span class="grow"
+                ><b>{{ l.name }}</b
+                ><span class="muted small num block">{{ l.detail }}</span></span
+              >
+              <b class="num">{{ l.value }}</b>
+            </div>
+          }
+          <div class="bill-line total">
+            <span class="sign num muted">=</span>
+            <span class="sw" [class]="f.gain ? 'gain' : 'loss'"></span>
+            <b class="grow">{{ f.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
+            <b class="num" [class.good]="f.gain" [class.bad]="!f.gain">{{ f.result }}</b>
           </div>
-        }
-        <div class="bill-line total">
-          <span class="sign num muted">=</span>
-          <span class="sw" [class]="f.gain ? 'gain' : 'loss'"></span>
-          <b class="grow">{{ f.gain ? 'Guthaben' : 'Nachzahlung' }}</b>
-          <b class="num" [class.good]="f.gain" [class.bad]="!f.gain">{{ f.result }}</b>
+        </div>
+      </div>
+    </div>
+    @if (past(); as c) {
+      <button
+        type="button"
+        class="more"
+        [attr.aria-expanded]="showPast()"
+        (click)="showPast.set(!showPast())"
+      >
+        <span class="grow">Abrechnungen {{ c.years[0].year }} und {{ c.years[1].year }}</span
+        ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showPast()" />
+      </button>
+      <div class="reveal" [class.open]="showPast()">
+        <div>
+          <table class="hist past">
+            <thead>
+              <tr>
+                <th>€ pro Monat</th>
+                @for (y of c.years; track y.year) {
+                  <th>
+                    {{ y.year }}
+                    @if (y.span) {
+                      <span class="block">{{ y.span }}</span>
+                    }
+                  </th>
+                }
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of c.costs; track r.name) {
+                <tr>
+                  <td>{{ r.name }}</td>
+                  @for (v of r.values; track $index) {
+                    <td class="num">{{ v }}</td>
+                  }
+                  <td class="num" [class.good]="r.down" [class.bad]="r.up">{{ r.change }}</td>
+                </tr>
+              }
+            </tbody>
+            <tbody>
+              <tr>
+                <th colspan="4">Preise</th>
+              </tr>
+              @for (r of c.prices; track r.name) {
+                <tr>
+                  <td>
+                    {{ r.name }}<span class="muted small block">{{ r.unit }}</span>
+                  </td>
+                  @for (v of r.values; track $index) {
+                    <td class="num">{{ v }}</td>
+                  }
+                  <td class="num" [class.good]="r.down" [class.bad]="r.up">{{ r.change }}</td>
+                </tr>
+              }
+            </tbody>
+            <tbody>
+              <tr>
+                <th colspan="4">Ergebnis</th>
+              </tr>
+              @for (y of c.years; track y.year) {
+                <tr>
+                  <td>{{ y.year }}</td>
+                  <td colspan="3" class="num" [class.good]="y.gain" [class.bad]="!y.gain">
+                    {{ y.gain ? 'Guthaben' : 'Nachzahlung' }} {{ y.result }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       </div>
     }
@@ -133,17 +206,29 @@
             <input type="text" inputmode="decimal" [name]="m.id" [placeholder]="lastText(m)"
           /></label>
         }
-        <details class="rare">
-          <summary>Weitere Zähler</summary>
-          <div class="rare-fields">
+        <div class="rare">
+          <button
+            type="button"
+            class="rare-head"
+            [attr.aria-expanded]="showRare()"
+            (click)="showRare.set(!showRare())"
+          >
+            Weitere Zähler<wd-icon
+              name="chevron"
+              [size]="16"
+              class="chev"
+              [class.up]="showRare()"
+            />
+          </button>
+          <div class="reveal" [class.open]="showRare()"><div><div class="rare-fields">
             @for (m of rare; track m.id) {
               <label
                 ><span class="muted small">{{ m.name }} ({{ m.unit }})</span>
                 <input type="text" inputmode="decimal" [name]="m.id" [placeholder]="lastText(m)"
               /></label>
             }
-          </div>
-        </details>
+          </div></div></div>
+        </div>
       </div>
       <div class="dialog-actions">
         <button type="submit" class="btn tint" aria-label="Speichern" [disabled]="saving()">
@@ -228,41 +313,43 @@
                       <b class="num">{{ fmt(f.perYear * (f.perPerson ? d.persons : 1), 0) }} €</b>
                       <wd-icon name="chevron" [size]="16" class="chev" />
                     </button>
-                    @if (openItem() === i) {
-                      <div class="item-edit">
-                        <label
-                          ><span class="muted small">Name</span>
-                          <input
-                            type="text"
-                            [value]="f.name"
-                            (change)="editFixed(i, 'name', val($event))"
-                        /></label>
-                        <label
-                          ><span class="muted small">{{
-                            f.perPerson ? 'Euro pro Jahr und Person' : 'Euro pro Jahr'
-                          }}</span>
-                          <input
-                            type="text"
-                            inputmode="decimal"
-                            [value]="fmt(f.perYear, 0)"
-                            (change)="editFixed(i, 'perYear', val($event))"
-                        /></label>
-                        <div class="item-actions">
-                          <button
-                            type="button"
-                            class="btn sm outline"
-                            [class.on]="f.perPerson"
-                            [attr.aria-pressed]="!!f.perPerson"
-                            (click)="editFixed(i, 'perPerson', !f.perPerson)"
-                          >
-                            Pro Person
-                          </button>
-                          <button type="button" class="link danger" (click)="removeFixed(i)">
-                            Entfernen
-                          </button>
+                    <div class="reveal" [class.open]="openItem() === i">
+                      <div>
+                        <div class="item-edit">
+                          <label
+                            ><span class="muted small">Name</span>
+                            <input
+                              type="text"
+                              [value]="f.name"
+                              (change)="editFixed(i, 'name', val($event))"
+                          /></label>
+                          <label
+                            ><span class="muted small">{{
+                              f.perPerson ? 'Euro pro Jahr und Person' : 'Euro pro Jahr'
+                            }}</span>
+                            <input
+                              type="text"
+                              inputmode="decimal"
+                              [value]="fmt(f.perYear, 0)"
+                              (change)="editFixed(i, 'perYear', val($event))"
+                          /></label>
+                          <div class="item-actions">
+                            <button
+                              type="button"
+                              class="btn sm outline"
+                              [class.on]="f.perPerson"
+                              [attr.aria-pressed]="!!f.perPerson"
+                              (click)="editFixed(i, 'perPerson', !f.perPerson)"
+                            >
+                              Pro Person
+                            </button>
+                            <button type="button" class="link danger" (click)="removeFixed(i)">
+                              Entfernen
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    }
+                    </div>
                   </div>
                 }
               </div>
@@ -286,7 +373,7 @@
               @for (p of d.prepayments; track $index; let i = $index) {
                 <div class="line">
                   <span class="picker grow"
-                    >ab {{ monthText(p.from) }}
+                    >Ab {{ monthText(p.from) }}
                     <input
                       type="month"
                       [value]="p.from"
@@ -341,7 +428,7 @@
   <ng-template #hist>
     @if (history(); as h) {
       @if (h.charts.length) {
-        <div class="chart">
+        <div class="chart" animate.enter="fade-in" [wdSwap]="shown()">
           <div class="chart-head">
             <b>{{ h.pick.title }}</b>
             <span class="muted small">{{ h.compare }}</span>
@@ -360,9 +447,9 @@
                 </button>
                 <b class="num small">{{ c.bars[h.pickIndex].text }}</b>
               </div>
-              @if (info() === c.label) {
-                <p class="muted small info">{{ c.info }}</p>
-              }
+              <div class="reveal" [class.open]="info() === c.label">
+                <div><p class="muted small info">{{ c.info }}</p></div>
+              </div>
               <div class="bars" [class.low]="$index > 0">
                 @for (b of c.bars; track $index; let i = $index) {
                   @if (i > 0 && h.months[i].key.endsWith('-01')) {
@@ -456,7 +543,9 @@
         >
       </button>
       @if (selected() === m.id) {
-        <div class="hist-inline"><ng-container [ngTemplateOutlet]="hist" /></div>
+        <div class="unfold hist-inline" animate.enter="unfold-in" animate.leave="unfold-out">
+          <div><ng-container [ngTemplateOutlet]="hist" /></div>
+        </div>
       }
     }
   </div>

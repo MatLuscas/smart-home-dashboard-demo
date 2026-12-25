@@ -8,6 +8,8 @@ import { PlaceWeather, loadPlaceWeather } from '../../../core/place-weather';
 import { sunTimes } from '../../../core/sun';
 import { IconComponent } from '../icon/icon.component';
 import { decimal } from '../../utils/format';
+import { SegDragDirective } from '../../directives/seg-drag.directive';
+import { SoftCloseDirective } from '../../directives/soft-close.directive';
 
 const tempClass = (t: number) => (t <= 0 ? 'frost' : t <= 8 ? 'cold' : t <= 16 ? 'mild' : t <= 24 ? 'warm' : 'hot');
 const W = 600;
@@ -25,7 +27,7 @@ type Step = { sun: false; hour: HourItem } | { sun: true; key: string; icon: str
   selector: 'wd-weather-dialog',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SegDragDirective, SoftCloseDirective],
   templateUrl: './weather-dialog.component.html',
   styleUrl: './weather-dialog.component.scss',
 })
@@ -197,7 +199,8 @@ export class WeatherDialogComponent {
     if (!all.length) return [];
     const min = Math.min(...all.map((d) => d.templow ?? d.temperature)); const max = Math.max(...all.map((d) => d.temperature));
     const span = Math.max(max - min, 1);
-    return all.map((d, i) => {
+    const today = new Date().toDateString();
+    return all.map((d) => {
       const lo = d.templow ?? d.temperature;
       const key = new Date(d.datetime).toDateString();
       const noon = new Date(d.datetime); noon.setHours(12, 0, 0, 0);
@@ -205,7 +208,7 @@ export class WeatherDialogComponent {
       return {
         datetime: d.datetime, key, steps: this.steps(this.data.hourly().filter((f) => new Date(f.datetime).toDateString() === key)),
         sunrise: sun ? clock(sun.rise) : '', sunset: sun ? clock(sun.set) : '',
-        day: i === 0 ? 'Heute' : weekday(d.datetime), icon: weatherIcon(d.condition),
+        day: key === today ? 'Heute' : weekday(d.datetime), icon: weatherIcon(d.condition),
         hi: Math.round(d.temperature), lo: Math.round(lo), from: ((lo - min) / span) * 100, to: ((d.temperature - min) / span) * 100,
         wind: d.wind_speed === undefined ? '' : `${Math.round(d.wind_speed)}`,
         rain: d.precipitation ? `${decimal(d.precipitation, d.precipitation < 10 ? 1 : 0)} mm` : '',

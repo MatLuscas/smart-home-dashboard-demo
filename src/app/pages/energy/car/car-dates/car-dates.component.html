@@ -1,0 +1,174 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)">
+  @if (editing() === null) {
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2>Termine {{ car() }}</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body body">
+        <div class="row-list">
+          @for (d of dates(); track d.uid) {
+            <button type="button" class="date" (click)="edit(d.uid)">
+              <span class="what"
+                ><b>{{ d.name }}</b>
+                @for (line of d.lines; track line) {
+                  <span class="muted small num">{{ line }}</span>
+                }
+              </span>
+              @if (d.daysText) {
+                <span
+                  class="pill sm"
+                  [class.amber]="d.soon && d.left >= 0"
+                  [class.red]="d.left < 0"
+                  >{{ d.daysText }}</span
+                >
+              }
+              <wd-icon name="chevron" [size]="16" class="muted" />
+            </button>
+          } @empty {
+            <p class="muted small">Noch keine Termine</p>
+          }
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn tint" aria-label="Neuer Termin" (click)="edit('new')">
+          <wd-icon name="plus" [size]="18" /><span class="wide-only">Neuer Termin</span>
+        </button>
+      </div>
+    </div>
+  } @else {
+    <form class="dialog-form" (submit)="save($event)">
+      <div class="dialog-head">
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Alle Termine"
+          (click)="editing.set(null)"
+        >
+          <wd-icon name="back" [size]="18" />
+        </button>
+        <h2>{{ date()?.name || 'Neuer Termin' }}</h2>
+        <button
+          type="button"
+          class="btn sm icon"
+          aria-label="Schließen"
+          title="Schließen"
+          (click)="close()"
+        >
+          <wd-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <div class="dialog-body body form">
+        <label class="labeled">
+          <span class="muted small">Bezeichnung</span>
+          <input
+            name="name"
+            class="field"
+            type="text"
+            list="ideas"
+            required
+            autocomplete="off"
+            [value]="date()?.name ?? ''"
+          />
+        </label>
+        <datalist id="ideas">
+          @for (s of suggestions; track s) {
+            <option [value]="s"></option>
+          }
+        </datalist>
+        <div class="pairs">
+          <label class="labeled">
+            <span class="muted small">Fällig am</span>
+            <span class="picker"
+              >{{ due() ? dayText(due()) : ''
+              }}<input
+                type="date"
+                [value]="due()"
+                (input)="due.set(value($event))"
+                (click)="showPicker($event)"
+            /></span>
+          </label>
+          <label class="labeled">
+            <span class="muted small">Fällig bei (km)</span>
+            <input
+              name="dueKm"
+              class="field"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [value]="date()?.dueKm ?? ''"
+              (input)="$any($event.target).setCustomValidity('')"
+            />
+          </label>
+          <label class="labeled">
+            <span class="muted small">Intervall (Monate)</span>
+            <input
+              name="every"
+              class="field"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [value]="date()?.every || ''"
+              (input)="$any($event.target).setCustomValidity('')"
+            />
+          </label>
+          <label class="labeled">
+            <span class="muted small">Intervall (km)</span>
+            <input
+              name="everyKm"
+              class="field"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [value]="date()?.everyKm || ''"
+              (input)="$any($event.target).setCustomValidity('')"
+            />
+          </label>
+          <label class="labeled">
+            <span class="muted small">Zuletzt am</span>
+            <span class="picker"
+              >{{ last() ? dayText(last()) : ''
+              }}<input
+                type="date"
+                [value]="last()"
+                (input)="last.set(value($event))"
+                (click)="showPicker($event)"
+            /></span>
+          </label>
+          <label class="labeled">
+            <span class="muted small">Zuletzt bei (km)</span>
+            <input
+              name="lastKm"
+              class="field"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [value]="date()?.lastKm ?? ''"
+              (input)="$any($event.target).setCustomValidity('')"
+            />
+          </label>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        @if (date()) {
+          <button type="button" class="btn warn start" aria-label="Löschen" (click)="remove()">
+            <wd-icon name="trash" [size]="18" /><span class="wide-only">Löschen</span>
+          </button>
+          <button type="button" class="btn" aria-label="Erledigt" (click)="done()">
+            <wd-icon name="check" [size]="18" /><span class="wide-only">Erledigt</span>
+          </button>
+        }
+        <button type="submit" class="btn tint text">Speichern</button>
+      </div>
+    </form>
+  }
+</dialog>

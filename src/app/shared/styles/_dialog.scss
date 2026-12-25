@@ -1,0 +1,116 @@
+// Dialog mit Formular: nur der Inhalt scrollt, die Leiste steht fest am unteren Rand
+// Prozent statt dvh: unter der Statusleiste der Home-Bildschirm-App ist 100dvh hoeher als der sichtbare Bereich,
+// der Dialog stiesse sonst unten an den Rand
+// Hoechstens 85 % des freien Platzes, damit ein Dialog nie randvoll wirkt: laengerer Inhalt scrollt
+// Aussehen eines Dialogs; Komponenten aendern hoechstens Breite und Innenabstand
+dialog {
+  width: min(460px, calc(100vw - 24px));
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--wd-surface);
+  color: var(--wd-text);
+  box-sizing: border-box;
+}
+dialog:focus {
+  outline: 0;
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+// Kommt weich herein und geht schneller wieder. `display` und `overlay` halten ihn sichtbar, bis er ausgeblendet ist
+dialog,
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    translate 0.15s,
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+}
+dialog {
+  translate: 0 16px;
+}
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+// Schon geleert (sein Inhalt haengt an einer Auswahl): gleich weg, statt leer auszublenden
+dialog:not([open]):empty,
+dialog:not([open]):empty::backdrop {
+  transition: none;
+}
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+  dialog[open] {
+    translate: 0 16px;
+  }
+}
+dialog {
+  top: env(safe-area-inset-top);
+  bottom: env(safe-area-inset-top);
+  max-height: calc((100% - 2 * env(safe-area-inset-top)) * 0.85);
+}
+// Mit Fussleiste (16px Abstand und 68px hoch, siehe Panel) mittig zwischen Statusleiste und Leiste
+@media (max-width: 767px) {
+  dialog {
+    bottom: 84px;
+    max-height: calc((100% - 84px - env(safe-area-inset-top)) * 0.85);
+  }
+}
+dialog[open]:has(> .dialog-form) {
+  display: flex;
+  flex-direction: column;
+}
+.dialog-form {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dialog-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 12px;
+}
+.dialog-head h2 {
+  margin: 0;
+}
+.dialog-head + .dialog-body {
+  padding-top: 0;
+}
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.dialog-actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  background: var(--wd-surface);
+  border-top: 1px solid var(--wd-line);
+}
+.dialog-actions .start {
+  margin-right: auto;
+}
+// Am Handy reicht auf den Knoepfen das Icon, siehe .wide-only
+@media (max-width: 600px) {
+  .dialog-actions .btn {
+    width: 52px;
+    padding: 0;
+  }
+}

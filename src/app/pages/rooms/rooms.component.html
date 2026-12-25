@@ -34,54 +34,10 @@
               (click)="ha.toggle(r.toggle)"
             ></button>
           </div>
-          @if (r.moods.length) {
-            <div class="seg moods" role="group" [attr.aria-label]="'Helligkeit ' + r.name">
-              @for (m of r.moods; track m.name) {
-                <button type="button" [class.on]="m.active" (click)="mood(r.id, m.pct)">{{ m.name }}</button>
-              }
-            </div>
-          }
           <div class="row-list">
-            @for (d of r.devices; track d.id) {
-              <div class="dev">
-                <button type="button" class="dname" (click)="device().open(d.id)">
-                  {{ d.name }}
-                </button>
-                @if (d.dimmable && d.on) {
-                  <input
-                    type="range"
-                    min="1"
-                    max="100"
-                    [value]="d.level"
-                    [style.--lamp]="d.color"
-                    [attr.aria-label]="d.name + ' Helligkeit'"
-                    (change)="setLevel(d.id, $any($event.target).value)"
-                  />
-                } @else if (!d.available) {
-                  <span class="muted small">Nicht erreichbar</span>
-                }
-                <button
-                  type="button"
-                  class="switch"
-                  [class.on]="d.on"
-                  [attr.aria-pressed]="d.on"
-                  [attr.aria-label]="d.name + ' schalten'"
-                  (click)="ha.toggle(d.id)"
-                ></button>
-              </div>
-            }
-            @if (r.autoOff; as a) {
-              <div class="dev">
-                <span class="dname">Automatisch ausschalten</span>
-                <button
-                  type="button"
-                  class="switch"
-                  [class.on]="a.on"
-                  [attr.aria-pressed]="a.on"
-                  [attr.aria-label]="r.name + ' automatisch ausschalten'"
-                  (click)="ha.toggle(a.id)"
-                ></button>
-              </div>
+            <wd-room-lights [room]="r" (device)="device().open($event)" />
+            @if (r.auto; as a) {
+              <wd-auto-off class="auto" [room]="a" />
             }
             @if (r.tv; as tv) {
               <div class="dev">
@@ -105,71 +61,73 @@
               <span class="grow one">{{ r.summary }}</span
               ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="open().has(r.id)" />
             </button>
-            @if (open().has(r.id)) {
-              <div class="row-list extra">
-                @for (s of r.speakers; track s.entity) {
-                  <div class="dev">
-                    <span class="grow"
-                      ><b class="sname">{{ s.name }}</b
-                      ><span class="muted small block">{{ s.text }}</span></span
-                    >
-                    @if (s.available) {
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        [value]="s.volume"
-                        [attr.aria-label]="s.name + ' Lautstärke'"
-                        (change)="setVolume(s.entity, $any($event.target).value)"
-                      />
-                      <button
-                        type="button"
-                        class="btn sm icon"
-                        aria-label="Leiser"
-                        (click)="ha.call('media_player', 'volume_down', s.entity)"
+            <div class="reveal" [class.open]="open().has(r.id)">
+              <div>
+                <div class="row-list extra">
+                  @for (s of r.speakers; track s.entity) {
+                    <div class="dev">
+                      <span class="grow"
+                        ><b class="sname">{{ s.name }}</b
+                        ><span class="muted small block">{{ s.text }}</span></span
                       >
-                        <wd-icon name="minus" [size]="16" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn sm icon"
-                        aria-label="Lauter"
-                        (click)="ha.call('media_player', 'volume_up', s.entity)"
-                      >
-                        <wd-icon name="plus" [size]="16" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn sm icon tint"
-                        [attr.aria-label]="s.playing ? 'Pause' : 'Abspielen'"
-                        (click)="ha.call('media_player', 'media_play_pause', s.entity)"
-                      >
-                        <wd-icon [name]="s.playing ? 'pause' : 'play'" [size]="16" />
-                      </button>
-                    }
-                  </div>
-                }
-                @if (r.printer) {
-                  <wd-printer class="printer" />
-                }
-                @if (r.batteries.length) {
-                  <div class="batts">
-                    @for (b of r.batteries; track b.id) {
-                      <div class="batt" [class.low]="b.low">
-                        <span class="muted small">{{ b.name }}</span>
-                        <span class="bar"
-                          ><span
-                            [class]="b.low ? 'red' : 'green'"
-                            [style.--level.%]="b.level"
-                          ></span
-                        ></span>
-                        <span class="num small">{{ b.level }} %</span>
-                      </div>
-                    }
-                  </div>
-                }
+                      @if (s.available) {
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          [value]="s.volume"
+                          [attr.aria-label]="s.name + ' Lautstärke'"
+                          (change)="setVolume(s.entity, $any($event.target).value)"
+                        />
+                        <button
+                          type="button"
+                          class="btn sm icon"
+                          aria-label="Leiser"
+                          (click)="ha.call('media_player', 'volume_down', s.entity)"
+                        >
+                          <wd-icon name="minus" [size]="16" />
+                        </button>
+                        <button
+                          type="button"
+                          class="btn sm icon"
+                          aria-label="Lauter"
+                          (click)="ha.call('media_player', 'volume_up', s.entity)"
+                        >
+                          <wd-icon name="plus" [size]="16" />
+                        </button>
+                        <button
+                          type="button"
+                          class="btn sm icon tint"
+                          [attr.aria-label]="s.playing ? 'Pause' : 'Abspielen'"
+                          (click)="ha.call('media_player', 'media_play_pause', s.entity)"
+                        >
+                          <wd-icon [name]="s.playing ? 'pause' : 'play'" [size]="16" />
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (r.printer) {
+                    <wd-printer class="printer" />
+                  }
+                  @if (r.batteries.length) {
+                    <div class="batts">
+                      @for (b of r.batteries; track b.id) {
+                        <div class="batt" [class.low]="b.low">
+                          <span class="muted small">{{ b.name }}</span>
+                          <span class="bar"
+                            ><span
+                              [class]="b.low ? 'red' : 'green'"
+                              [style.--level.%]="b.level"
+                            ></span
+                          ></span>
+                          <span class="num small">{{ b.level }} %</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
               </div>
-            }
+            </div>
           }
         </section>
       }

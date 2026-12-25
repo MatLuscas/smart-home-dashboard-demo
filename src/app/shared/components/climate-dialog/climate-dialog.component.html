@@ -15,9 +15,7 @@
   <div class="top">
     @if (now(); as n) {
       <div class="compass muted small" [class.open]="showLegend()">
-        @if (showLegend()) {
-          <span class="n">Feucht</span><span class="w">Kühl</span>
-        }
+        <span class="side n">Feucht</span><span class="side w">Kühl</span>
         <button
           type="button"
           class="dialbtn"
@@ -27,9 +25,7 @@
         >
           <wd-comfort class="dial" [temperature]="n.t" [humidity]="n.rh" />
         </button>
-        @if (showLegend()) {
-          <span class="e">Warm</span><span class="s">Trocken</span>
-        }
+        <span class="side e">Warm</span><span class="side s">Trocken</span>
       </div>
       <span class="vals"
         ><b class="num">{{ n.temp }} · {{ n.hum }}</b
@@ -51,7 +47,7 @@
         ><span class="muted small">{{ c.summary }}</span>
       </figcaption>
       @if (c.path) {
-        <div class="plot">
+        <div class="plot" animate.enter="fade-in" [wdSwap]="series()">
           <div class="y muted small">
             <span>{{ c.max }}</span
             ><span>{{ c.min }}</span>
@@ -98,7 +94,7 @@
             }
           </div>
         </div>
-        <div class="x muted small">
+        <div class="x muted small" animate.enter="fade-in" [wdSwap]="series()">
           @for (t of c.ticks; track t.t) {
             @if (t.x > 4 && t.x < 96) {
               <span class="x-label" [class.major]="t.major" [style.--x.%]="t.x">{{ t.label }}</span>

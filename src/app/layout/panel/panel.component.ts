@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostL
 import { Jump, JumpService, View, findJumpTarget } from '../../core/jump.service';
 import { DataService } from '../../core/data.service';
 import { HassService } from '../../core/hass.service';
+import { splitHints } from '../../core/status.rank';
 import { StatusService } from '../../core/status.service';
 import { Hass } from '../../core/hass.types';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -10,13 +11,18 @@ import { XMAS } from '../../core/config';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { TvRemoteComponent } from '../../shared/components/tv-remote/tv-remote.component';
 import { EnergyComponent } from '../../pages/energy/energy.component';
+import { HintsDialogComponent } from '../hints-dialog/hints-dialog.component';
 import { FindPhoneComponent } from '../../pages/household/find-phone/find-phone.component';
 import { HouseholdComponent } from '../../pages/household/household.component';
 import { OverviewComponent } from '../../pages/overview/overview.component';
 import { RoomsComponent } from '../../pages/rooms/rooms.component';
 import { blockDialogOverscroll } from '../../shared/utils/dialog-touch';
+import { blockStrayClicks } from '../../shared/utils/stray-click';
 import { SettingsComponent } from '../../pages/settings/settings.component';
 import { VacuumComponent } from '../../pages/vacuum/vacuum.component';
+import { GrowDirective } from '../../shared/directives/grow.directive';
+import { mediaQuery } from '../../shared/utils/media-query';
+import { UndoService } from '../../core/undo.service';
 
 
 const NAV: { id: View; label: string; title: string; icon: string }[] = [
@@ -45,7 +51,7 @@ const TIME = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digi
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.light]': 'light()' },
-  imports: [FindPhoneComponent, IconComponent, ToastComponent, TvRemoteComponent, OverviewComponent, RoomsComponent, VacuumComponent, EnergyComponent, HouseholdComponent, SettingsComponent, XmasDecoComponent],
+  imports: [FindPhoneComponent, GrowDirective, HintsDialogComponent, IconComponent, ToastComponent, TvRemoteComponent, OverviewComponent, RoomsComponent, VacuumComponent, EnergyComponent, HouseholdComponent, SettingsComponent, XmasDecoComponent],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.scss',
 })
@@ -53,10 +59,21 @@ export class PanelComponent {
   protected readonly ha = inject(HassService);
   protected readonly status = inject(StatusService);
   private readonly data = inject(DataService);
+  private readonly undo = inject(UndoService);
   protected readonly nav = NAV;
   protected readonly view = signal<View>('overview');
   /** Einstellung Weihnachtsdeko: Lichterkette, Schnee und Muetze auf dem Titel */
   protected readonly xmas = computed(() => this.ha.isOn(XMAS));
+
+  /** Seiten, die nicht im Startpaket sind, im Hintergrund holen, damit sie beim Antippen sofort da sind */
+  private readonly preload = setTimeout(() => {
+    void import('../../pages/energy/energy.component').catch(() => undefined);
+    void import('../../pages/settings/settings.component').catch(() => undefined);
+  }, 1500);
+  private readonly phone = mediaQuery('(max-width: 767px)');
+  /** Hinweise im Kopf. Am Handy kosten sie auf jeder Seite eine Zeile, dass Urlaub an ist, steht deshalb nur auf der Uebersicht */
+  protected readonly hints = computed(() =>
+    splitHints(this.status.chips().filter((c) => c.id !== 'vacation' || !this.phone() || this.view() === 'overview')));
 
   @Input() set hass(value: Hass) {
     this.ha.hass.set(value);
@@ -74,6 +91,22 @@ export class PanelComponent {
   protected navigate(ev: Event) {
     const d = (ev as CustomEvent<View | Jump>).detail;
     this.go(typeof d === 'string' ? { view: d } : d);
+  }
+
+  /** Cmd oder Strg Z nimmt die letzte Aenderung am Licht zurueck, in einem Textfeld gehoert es dem Feld */
+  @HostListener('document:keydown', ['$event'])
+  protected undoKey(e: KeyboardEvent) {
+    if (e.key !== 'z' || e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
+    const at = e.composedPath()[0];
+    if (at instanceof HTMLTextAreaElement || (at instanceof HTMLInputElement && at.type !== 'range')) return;
+    if (this.undo.back()) e.preventDefault();
+  }
+
+  /** Leiste und Zahnrad: eine andere Seite faengt oben an, noch ein Tipp auf die offene scrollt sie hoch */
+  protected open(view: View) {
+    if (view !== this.view()) return this.go({ view });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.el.nativeElement.shadowRoot?.querySelector('main')?.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   }
 
   /** Seite wechseln und den Block ansteuern: nach oben scrollen */
@@ -130,6 +163,7 @@ export class PanelComponent {
 
   constructor() {
     blockDialogOverscroll();
+    blockStrayClicks(this.el.nativeElement);
     this.openFromUrl();
     window.addEventListener('location-changed', this.openFromUrl);
     window.addEventListener('popstate', this.openFromUrl);

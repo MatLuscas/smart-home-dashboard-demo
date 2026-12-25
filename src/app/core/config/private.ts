@@ -1,7 +1,7 @@
 import { HEATING_WEATHER, CALENDAR, BRING_LISTS, TASKS_FOR, WEATHER_WARNINGS, WORKPLACES, COMMUTES } from './household';
 import { FLOORPLAN, LAMPS, LOG_USERS, Lamp, PEOPLE, PHONES, ROOMS } from './home';
 import { SPOTIFY, VACUUM } from './devices';
-import { CostSettings, DEFAULT_COSTS, ENERGY } from './energy';
+import { CostSettings, DEFAULT_COSTS, ENERGY, PAST_BILLS, PastBill } from './energy';
 
 /** Schluessel in den Systemdaten von HA, gelesen wird erst nach der Anmeldung. */
 export const PRIVATE_KEY = 'wohnung_privat';
@@ -24,6 +24,7 @@ export interface PrivateConfig {
   cars: typeof ENERGY.cars;
   wallbox?: typeof ENERGY.wallbox;
   costs: CostSettings;
+  pastBills?: PastBill[];
   logUsers?: Record<string, string>;
   tasksFor?: string[];
   spotify?: Record<string, string>;
@@ -46,6 +47,7 @@ export function applyPrivateConfig(p: PrivateConfig) {
   ENERGY.cars.push(...p.cars);
   Object.assign(ENERGY.wallbox, p.wallbox);
   Object.assign(DEFAULT_COSTS, p.costs);
+  PAST_BILLS.push(...(p.pastBills ?? []));
   Object.assign(LOG_USERS, p.logUsers);
   Object.assign(SPOTIFY, p.spotify);
   COMMUTES.push(...(p.commutes ?? []));

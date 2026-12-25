@@ -110,3 +110,9 @@ export const PRINTER = {
 
 /** Spotify je Person (Name wie in PEOPLE -> media_player). Ohne Eintrag sucht die Musik-Karte einen Player, dessen Name den der Person enthaelt. Quelle: private Konfiguration. */
 export const SPOTIFY: Record<string, string> = {};
+
+/** Herd und Backofen, nur am Strom erkannt (wohnung_strom, binary_sensor.py) */
+export const COOKING = [
+  { entity: 'binary_sensor.herd_an', name: 'Herd' },
+  { entity: 'binary_sensor.backofen_an', name: 'Backofen' },
+];

@@ -1,0 +1,33 @@
+// Karten, von denen eine offen ist: .fold-card mit [class.open], Knopf .fold-btn, Tippflaeche .fold, Inhalt .fold-body > div
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.25s ease;
+}
+.fold-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold-card.open > .fold-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fold-card:not(.open) > .fold-body {
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.2s ease,
+    visibility 0s 0.3s;
+}
+.fold {
+  cursor: pointer;
+}
+.fold-btn wd-icon {
+  transition: transform 0.2s ease;
+}
+.fold-card.open .fold-btn wd-icon {
+  transform: rotate(90deg);
+}

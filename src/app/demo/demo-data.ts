@@ -1,4 +1,5 @@
 import { PrivateConfig } from '../core/config';
+import { describeDate } from '../pages/energy/car/car.calc';
 
 /**
  * Erfundene Beispieldaten der Demo: ein Haushalt mit zwei Personen in einer Beispielwohnung. Nichts davon gehoert zu echten
@@ -15,6 +16,9 @@ function lastMonth() {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 }
+
+/** So lange laufen Klima, Enteisen und Sitze am Auto, danach gehen sie selbst aus */
+export const CAR_RUN_MINUTES = { climate: 30, defrost: 10, seat: 15 };
 
 export const DEMO_PRIVATE: PrivateConfig = {
   floorplan: { portrait: 'floorplan/floorplan.svg', landscape: 'floorplan/floorplan_quer.svg' },
@@ -41,15 +45,27 @@ export const DEMO_PRIVATE: PrivateConfig = {
   vacuum: { cloudMessage: 'sensor.robi_nachricht', mapObject: 'demo/robi/0' },
   cars: [{
     name: 'Xpeng L03', owner: 'Alex', soc: 'sensor.xpeng_l03_ladestand', range: 'sensor.xpeng_l03_reichweite', charging: 'binary_sensor.xpeng_l03_laedt',
-    climate: 'climate.xpeng_l03', lock: 'lock.xpeng_l03', location: 'device_tracker.xpeng_l03', doors: 'binary_sensor.xpeng_l03_tueren',
-    image: 'cars/xpeng-l03.webp',
+    climate: 'climate.xpeng_l03', climateRun: { minutes: CAR_RUN_MINUTES.climate }, lock: 'lock.xpeng_l03', location: 'device_tracker.xpeng_l03', doors: 'binary_sensor.xpeng_l03_tueren',
+    image: 'cars/xpeng-l03-v3.webp', frontPlate: true, brand: 'xpeng', plate: 'TE ST 123', kwhPer100: 17, batteryKwh: 66,
     actions: [
-      { name: 'Scheiben enteisen', icon: 'wind', entity: 'switch.xpeng_l03_enteisen' },
-      { name: 'Sitzheizung', icon: 'sofa', entity: 'switch.xpeng_l03_sitzheizung' },
-      { name: 'Fenster schließen', icon: 'window', entity: 'button.xpeng_l03_fenster_schliessen' },
-      { name: 'Kofferraum öffnen', icon: 'car', entity: 'button.xpeng_l03_kofferraum_offnen' },
+      { name: 'Scheiben enteisen', icon: 'defrost', entity: 'switch.xpeng_l03_enteisen', climate: true, run: { minutes: CAR_RUN_MINUTES.defrost } },
+      { name: 'Sitzheizung', icon: 'seat-heat', entity: 'select.xpeng_l03_sitzheizung', climate: true, run: { minutes: CAR_RUN_MINUTES.seat }, not: 'select.xpeng_l03_sitzluftung' },
+      { name: 'Sitzlüftung', icon: 'seat-air', entity: 'select.xpeng_l03_sitzluftung', climate: true, run: { minutes: CAR_RUN_MINUTES.seat }, not: 'select.xpeng_l03_sitzheizung' },
+      { name: 'Fenster', icon: 'window', entity: 'button.xpeng_l03_fenster_schliessen', sensor: 'binary_sensor.xpeng_l03_fenster' },
+      { name: 'Kofferraum', icon: 'trunk', entity: 'button.xpeng_l03_kofferraum', sensor: 'binary_sensor.xpeng_l03_kofferraum', opens: true },
       { name: 'Hupen und blinken', icon: 'bell', entity: 'button.xpeng_l03_hupen' },
     ], odometer: 'sensor.xpeng_l03_kilometerstand', chargeW: 11_000, chargePower: 'sensor.xpeng_l03_ladeleistung', chargeEnd: 'sensor.xpeng_l03_voll_um', chargeLimit: 'number.xpeng_l03_ladeziel', chargeSwitch: 'switch.xpeng_l03_laden',
+  }, {
+    name: 'Golf 8 GTE', owner: 'Sam', soc: 'sensor.golf_ladestand', range: 'sensor.golf_reichweite_strom', charging: 'binary_sensor.golf_laedt',
+    climate: 'climate.golf', climateRun: { minutes: CAR_RUN_MINUTES.climate }, lock: 'lock.golf', location: 'device_tracker.golf', fuel: 'sensor.golf_tank', fuelRange: 'sensor.golf_reichweite_benzin',
+    odometer: 'sensor.golf_kilometerstand', chargeW: 3_600, batteryKwh: 10.6, brand: 'vw', plate: 'TE ST 124', image: 'cars/golf-8-gte-v3.webp', frontPlate: true,
+    actions: [
+      { name: 'Scheiben enteisen', icon: 'defrost', entity: 'switch.golf_enteisen', climate: true, run: { minutes: CAR_RUN_MINUTES.defrost } },
+      { name: 'Sitzheizung', icon: 'seat-heat', entity: 'select.golf_sitzheizung', climate: true, run: { minutes: CAR_RUN_MINUTES.seat } },
+      { name: 'Fenster', icon: 'window', entity: 'button.golf_fenster_schliessen', sensor: 'binary_sensor.golf_fenster' },
+      { name: 'Hupen und blinken', icon: 'bell', entity: 'button.golf_hupen' },
+    ],
+    trip: { start: 'sensor.golf_fahrt_start', km: 'sensor.golf_fahrt_strecke', kwh: 'sensor.golf_fahrt_strom', fuel: 'sensor.golf_fahrt_benzin' },
   }],
   wallbox: { power: 'sensor.wallbox_leistung', energyToday: 'sensor.wallbox_heute', energyTotal: 'sensor.wallbox_gesamt', status: 'sensor.wallbox_status' },
   costs: {
@@ -94,6 +110,12 @@ const task = (n: number, summary: string, due: number, every: number, who: strin
   description: `Alle ${every} Tage\nZuletzt: ${who}, ${day(last)}\nVerlauf: ${who} ${day(last)}; ${who === 'Sam' ? 'Alex' : 'Sam'} ${day(last - every)}`,
 });
 
+/** Autotermin wie in car.calc.ts, im Haushalt taucht er nicht auf */
+const carDate = (n: number, car: string, summary: string, due: number, rule: Partial<Parameters<typeof describeDate>[1]>): DemoTodo => ({
+  uid: `car-${n}`, summary, status: 'needs_action', due: day(due),
+  description: describeDate(car, { dueKm: null, every: 0, everyKm: 0, last: '', lastKm: null, ...rule }),
+});
+
 const day = (offset: number) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -117,6 +139,11 @@ export function demoTodos(): Record<string, DemoTodo[]> {
       task(3, 'Bettwäsche wechseln', 3, 14, 'Sam', -11),
       task(4, 'Kaffeemaschine entkalken', 12, 30, 'Alex', -18),
       task(5, 'Rauchmelder testen', 40, 90, 'Sam', -50),
+      carDate(1, 'Xpeng L03', 'Inspektion', 410, { every: 24, everyKm: 30_000, dueKm: 30_000 }),
+      carDate(2, 'Xpeng L03', 'TÜV', 890, { every: 24 }),
+      carDate(3, 'Golf 8 GTE', 'Ölwechsel', 24, { every: 24, everyKm: 30_000, last: day(-706), lastKm: 11_900 }),
+      carDate(4, 'Golf 8 GTE', 'TÜV', 432, { every: 24, last: day(-298) }),
+      carDate(5, 'Golf 8 GTE', 'Sommerreifen', 104, { every: 12 }),
     ],
   };
 }

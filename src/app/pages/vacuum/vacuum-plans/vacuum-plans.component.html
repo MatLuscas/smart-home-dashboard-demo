@@ -3,7 +3,7 @@
     <div class="card-title">
       <button
         type="button"
-        class="title"
+        class="title hit"
         [attr.aria-expanded]="showInfo()"
         (click)="showInfo.set(!showInfo())"
       >
@@ -22,31 +22,33 @@
         </button>
       }
     </div>
-    @if (showInfo()) {
-      <dl class="info small">
-        <dt>Start</dt>
-        <dd>
-          Einmal am Tag zwischen frühestem und spätestem Start, sobald ihr seit 10 Minuten beide weg
-          seid.
-        </dd>
-        <dt>Jemand zu Hause</dt>
-        <dd>Wartet. Ist der Schalter an, fährt er ab der eingestellten Uhrzeit trotzdem.</dd>
-        <dt>Jemand kommt heim</dt>
-        <dd>
-          Fährt zur Station und macht weiter, sobald ihr wieder weg seid oder diese Uhrzeit erreicht
-          ist.
-        </dd>
-        <dt>Spätester Start</dt>
-        <dd>
-          Danach startet er an dem Tag nicht mehr. Konnte er nach einer Unterbrechung nicht
-          weitermachen, endet die Fahrt.
-        </dd>
-      </dl>
-    }
+    <div class="reveal" [class.open]="showInfo()">
+      <div>
+        <dl class="info small">
+          <dt>Start</dt>
+          <dd>
+            Einmal am Tag zwischen frühestem und spätestem Start, sobald ihr seit 10 Minuten beide weg
+            seid.
+          </dd>
+          <dt>Jemand zu Hause</dt>
+          <dd>Wartet. Ist der Schalter an, fährt er ab der eingestellten Uhrzeit trotzdem.</dd>
+          <dt>Jemand kommt heim</dt>
+          <dd>
+            Fährt zur Station und macht weiter, sobald ihr wieder weg seid oder diese Uhrzeit erreicht
+            ist.
+          </dd>
+          <dt>Spätester Start</dt>
+          <dd>
+            Danach startet er an dem Tag nicht mehr. Konnte er nach einer Unterbrechung nicht
+            weitermachen, endet die Fahrt.
+          </dd>
+        </dl>
+      </div>
+    </div>
     <div class="row-list">
       @for (p of plans(); track p.entity) {
         <div class="row">
-          <button type="button" class="what" (click)="open(p.entity, p.plan)">
+          <button type="button" class="what hit" (click)="open(p.entity, p.plan)">
             <b class="num">{{ p.title }}</b>
             <span class="muted small"
               >{{ p.detail }}{{ p.ranToday ? ' · heute gestartet' : '' }}</span
@@ -69,7 +71,7 @@
 }
 
 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog schon -->
-<dialog #dlg (click)="closeOnBackdrop($event)" (cancel)="edit.set(null)">
+<dialog #dlg (click)="closeOnBackdrop($event)" (close)="closed()">
   @if (edit(); as e) {
     <form class="dialog-form" (submit)="$event.preventDefault(); save()">
       <div class="dialog-head">
@@ -152,13 +154,18 @@
               </div>
             </fieldset>
 
-            <details class="more">
-              <summary>
+            <div class="clean">
+              <button
+                type="button"
+                class="clean-head"
+                [attr.aria-expanded]="showCleaning()"
+                (click)="showCleaning.set(!showCleaning())"
+              >
                 <span class="muted small grow">Reinigung</span>
                 <span class="small">{{ cleaning(e.plan) }}</span>
-                <wd-icon name="chevron" [size]="16" class="chev" />
-              </summary>
-              <div class="more-fields">
+                <wd-icon name="chevron" [size]="16" class="chev" [class.up]="showCleaning()" />
+              </button>
+              <div class="reveal" [class.open]="showCleaning()"><div><div class="more-fields">
                 <fieldset>
                   <legend class="muted small">Reinigung</legend>
                   <div class="seg">
@@ -203,8 +210,8 @@
                     }
                   </div>
                 </fieldset>
-              </div>
-            </details>
+              </div></div></div>
+            </div>
           </div>
         </div>
 

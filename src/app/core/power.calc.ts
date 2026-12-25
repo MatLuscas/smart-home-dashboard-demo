@@ -221,6 +221,12 @@ export interface PowerPoint { t: number; w: number }
 /** Zeit, in der der Zaehler nicht erreichbar war; eine offene bis `Infinity` */
 export interface Gap { from: number; to: number }
 
+/** Verlauf ab `start`: `old`, ab der ersten Zeile von `next` deren Zeilen. Beide nach Zeit geordnet */
+export function joinRows(old: PowerPoint[], next: PowerPoint[], start: number) {
+  const cut = next[0]?.t ?? Infinity;
+  return [...old.filter((x) => x.t >= start && x.t < cut), ...next];
+}
+
 /**
  * Messwerte und Luecken aus dem Verlauf, wie meter_gaps in wohnung_strom: ein Wert NaN (nicht erreichbar) beginnt eine
  * Luecke, der naechste Wert beendet sie. Sonst hielte sich der letzte Wert bis dahin.

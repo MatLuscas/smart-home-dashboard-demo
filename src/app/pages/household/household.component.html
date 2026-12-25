@@ -1,4 +1,4 @@
-<div class="grid">
+<div class="grid" [wdSwap]="idle()">
   <div class="col">
     <section class="card shop" aria-label="Einkaufsliste">
       <div class="card-title">
@@ -62,19 +62,33 @@
         </div>
         @if (bought().length) {
           <h3 class="muted small">Zuletzt gekauft</h3>
-          <div class="items small-items">
-            @for (i of bought(); track i.uid) {
-              <button
-                type="button"
-                class="tile past"
-                [class.soon]="leaving().has(i.uid)"
-                [attr.aria-label]="i.summary + ' wieder auf die Liste'"
-                (click)="tick(i, false)"
-              >
-                {{ i.summary }}
-              </button>
+          <div class="items">
+            @for (i of bought().slice(0, SHORT); track i.uid) {
+              <ng-container [ngTemplateOutlet]="past" [ngTemplateOutletContext]="{ $implicit: i }" />
             }
           </div>
+          @if (bought().length > SHORT) {
+            <div class="reveal" [class.open]="showBought()">
+              <div>
+                <div class="items rest">
+                  @for (i of bought().slice(SHORT); track i.uid) {
+                    <ng-container [ngTemplateOutlet]="past" [ngTemplateOutletContext]="{ $implicit: i }" />
+                  }
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="more"
+              [attr.aria-expanded]="showBought()"
+              (click)="showBought.set(!showBought())"
+            >
+              <span class="grow">{{
+                showBought() ? 'Weniger' : bought().length - SHORT + ' weitere Artikel'
+              }}</span
+              ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showBought()" />
+            </button>
+          }
         }
       </div>
     </section>
@@ -83,7 +97,7 @@
   </div>
 
   <div class="col">
-    <section class="card laundry" aria-label="Wäsche" data-jump="laundry">
+    <section class="card laundry" [class.idle]="idle()" aria-label="Wäsche" data-jump="laundry">
       <div class="card-title">
         <wd-icon name="washer" />
         <h2>Wäsche</h2>
@@ -106,3 +120,15 @@
     <wd-events-card class="events" />
   </div>
 </div>
+
+<ng-template #past let-i>
+  <button
+    type="button"
+    class="tile past"
+    [class.soon]="leaving().has(i.uid)"
+    [attr.aria-label]="i.summary + ' wieder auf die Liste'"
+    (click)="tick(i, false)"
+  >
+    {{ i.summary }}
+  </button>
+</ng-template>

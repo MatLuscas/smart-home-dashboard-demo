@@ -1,10 +1,11 @@
 import { toSignal } from '@angular/core/rxjs-interop';
 import { interval, map } from 'rxjs';
-import { Injectable, computed, effect, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, signal, untracked, inject } from '@angular/core';
 import { CALENDAR, CEILING_LAMPS, DRYER, HEATING_WEATHER, ROOMS, ROOM_CLIMATE, WEATHER, WEATHER_WARNINGS } from './config';
 import { decimal } from '../shared/utils/format';
 import { HassService } from './hass.service';
 import { CalendarEvent, ForecastDay } from './hass.types';
+import { UndoService } from './undo.service';
 
 export const DRYER_PROGRAMS: Record<string, string> = {
   program_cottons: 'Baumwolle', program_cottons_eco: 'Baumwolle Eco', program_synthetics: 'Pflegeleicht', program_woolprotect: 'Wolle',
@@ -39,7 +40,9 @@ export class DataService {
   }
   /** Das Schlafzimmer zaehlt fuer Hinweis und Nachricht, dort steht der Fensterkontakt */
   readonly airing = computed(() => this.airingOf('schlafzimmer'));
-  readonly forecast = signal<ForecastDay[]>([]);
+  private readonly allDays = signal<ForecastDay[]>([]);
+  /** Ab heute: HA fuehrt nach Mitternacht noch den Vortag */
+  readonly forecast = computed(() => fromToday(this.allDays(), this.now()), { equal: sameItems });
   /** Stundenvorhersage, ab dem ersten Aufklappen abonniert */
   readonly hourly = signal<ForecastDay[]>([]);
   private hourlyRequested = false;
@@ -59,7 +62,16 @@ export class DataService {
       };
     });
   }).sort((x, y) => y.level - x.level));
-  readonly events = signal<CalendarEvent[]>([]);
+  private readonly loadedEvents = signal<CalendarEvent[] | null>(null);
+  /** Kommende Termine, null: noch nicht geladen. Scheitert ein spaeteres Laden, bleiben die bekannten stehen */
+  readonly events = computed(() => {
+    const now = this.now();
+    return this.loadedEvents()?.filter((e) => new Date(e.end.dateTime ?? e.end.date ?? 0) > now) ?? null;
+  }, { equal: sameItems });
+  /** So oft ist das Laden der Termine zuletzt nacheinander gescheitert */
+  private readonly eventTries = signal(0);
+  readonly eventsFailed = computed(() => this.eventTries() > 1);
+  private eventRetry?: ReturnType<typeof setTimeout>;
 
   // Mit den Deckenlampen, die nur am Strom erkannt werden (Bad, Küche)
   readonly lightsOn = computed(() =>
@@ -104,12 +116,17 @@ export class DataService {
     return { running, delayed, active: running || paused || delayed, finished, chip, text, end: delayed ? doneAt : time(DRYER.end), start: time(DRYER.delayedStart), remaining };
   });
 
-  /** Alles aus: alle Lampen und Licht-Steckdosen (ohne Rollladen, dafuer gibt es "Gute Nacht" in Apple Home). */
+  /** Alles aus: alle Lampen und Licht-Steckdosen, dazu endet Dauerlicht (ohne Rollladen, dafuer gibt es "Gute Nacht" in Apple Home). */
   allOff() {
+    const steady = ROOMS.flatMap((r) => (r.autoOff && this.ha.value(r.autoOff) === 'off' ? [r.autoOff] : []));
+    if (steady.length) void this.ha.call('input_boolean', 'turn_on', steady);
     const ids = [...ROOMS.flatMap((r) => [...r.members, ...(r.extras ?? [])])].filter((id) => this.ha.available(id));
-    return this.ha.call('homeassistant', 'turn_off', ids);
+    const result = this.ha.call('homeassistant', 'turn_off', ids);
+    this.undo.markAllOff();
+    return result;
   }
 
+  private readonly undo = inject(UndoService);
   private connected = false;
 
   constructor(private readonly ha: HassService) {
@@ -118,7 +135,7 @@ export class DataService {
       if (!connection || !this.ha.ready() || this.connected) return;
       this.connected = true;
       connection
-        .subscribeMessage<{ forecast: ForecastDay[] }>((m) => this.forecast.set(m.forecast ?? []), {
+        .subscribeMessage<{ forecast: ForecastDay[] }>((m) => this.allDays.set(m.forecast ?? []), {
           type: 'weather/subscribe_forecast', entity_id: WEATHER, forecast_type: 'daily',
         })
         .catch(() => undefined);
@@ -155,6 +172,7 @@ export class DataService {
   }
 
   private loadEvents() {
+    clearTimeout(this.eventRetry);
     const hass = this.ha.hass();
     if (!hass) return;
     const start = new Date();
@@ -162,14 +180,33 @@ export class DataService {
     const end = new Date(start.getTime() + CALENDAR.days * 86_400_000);
     hass
       .callApi<CalendarEvent[]>('GET', `calendars/${CALENDAR.entity}?start=${start.toISOString()}&end=${end.toISOString()}`)
-      .then((ev) => this.events.set(ev.filter((e) => new Date(e.end.dateTime ?? e.end.date ?? 0) > new Date())))
-      .catch(() => this.events.set([]));
+      .then((ev) => {
+        // Bei einem Fehler antwortet HA mit einem Objekt statt der Liste
+        if (!Array.isArray(ev)) throw new Error('Keine Termine von HA');
+        this.loadedEvents.set(ev);
+        this.eventTries.set(0);
+      })
+      .catch(() => {
+        this.eventTries.update((n) => n + 1);
+        this.eventRetry = setTimeout(() => this.loadEvents(), this.eventTries() > 2 ? 60_000 : 5_000);
+      });
   }
 }
 
 const DAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 const DATE = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const TIME = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+/** Dieselben Eintraege in derselben Reihenfolge: dann zeichnet nichts neu, nur weil die Uhr tickt */
+export function sameItems<T>(a: T[] | null, b: T[] | null): boolean {
+  return a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+}
+
+/** Vorhersage ohne vergangene Tage */
+export function fromToday(list: ForecastDay[], now: Date): ForecastDay[] {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  return list.filter((f) => Date.parse(f.datetime) >= today);
+}
 
 export function weekday(iso: string): string {
   return DAY.format(new Date(iso)).replace('.', '');

@@ -10,7 +10,7 @@ function loadFonts() {
   const link = document.createElement('link');
   link.id = 'wohnung-dashboard-fonts';
   link.rel = 'stylesheet';
-  link.href = new URL('./fonts/fonts.css', import.meta.url).href;
+  link.href = new URL('./fonts/fonts.css?v=2', import.meta.url).href;
   document.head.appendChild(link);
 }
 

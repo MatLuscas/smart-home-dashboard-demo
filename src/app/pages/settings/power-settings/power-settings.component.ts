@@ -6,6 +6,8 @@ import { LEARN_MIN } from '../../../core/power.learn';
 import { PowerService, carLoadId, lampWatts, runWatts } from '../../../core/power.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { decimal } from '../../../shared/utils/format';
+import { afterClose } from '../../../shared/utils/after-close';
+import { SoftCloseDirective } from '../../../shared/directives/soft-close.directive';
 
 const watts = (w: number) => (w < 1000 ? `${Math.round(w)} W` : `${decimal(w / 1000, 2)} kW`);
 const num = (raw: string) => parseFloat(raw.replace(',', '.'));
@@ -19,7 +21,7 @@ const num = (raw: string) => parseFloat(raw.replace(',', '.'));
   selector: 'wd-power-settings',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, NgTemplateOutlet],
+  imports: [IconComponent, NgTemplateOutlet, SoftCloseDirective],
   templateUrl: './power-settings.component.html',
   styleUrl: './power-settings.component.scss',
 })
@@ -174,7 +176,7 @@ export class PowerSettingsComponent {
   protected readonly devices = computed(() => {
     const learned = this.power.learned().loads;
     const fixed: Record<string, string> = Object.fromEntries([
-      ...TIMED_LOADS.map((l) => [l.id, `bis ${watts(l.maxW)}`]),
+      ...TIMED_LOADS.map((l) => [l.id, `Bis ${watts(l.maxW)}`]),
       ...METERED_LOADS.map((l) => [l.id, 'Steckdose']),
       ...BAND_LOADS.map((l) => [l.id, `${watts(l.minW)}–${watts(l.maxW)}`]),
       ...this.power.freeLoads().map((f) => [`frei_${f.id}`, watts(f.w)]),
@@ -268,6 +270,10 @@ export class PowerSettingsComponent {
     const e = this.editing();
     if (!e || e.index === null) return;
     return this.store(this.power.freeLoads().filter((_, i) => i !== e.index));
+  }
+
+  protected profileClosed() {
+    afterClose(this.profDlg()?.nativeElement, () => this.editing.set(null));
   }
 
   protected closeProfile(e: MouseEvent) {

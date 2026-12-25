@@ -1,4 +1,6 @@
 @use 'shared';
+@use 'dialog';
+@use 'seg';
 
 dialog {
   width: min(640px, calc(100vw - 24px));
@@ -59,20 +61,34 @@ h3 {
   margin-top: 4px;
 }
 .readout {
-  display: flex;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 28px 47px 58px 55px;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  min-height: 28px;
+  gap: 4px;
+  font-size: 14px;
+  height: 28px;
+  white-space: nowrap;
+}
+/* Jeder Wert hat seinen festen Platz, auch wenn einer fehlt: beim Drueberfahren verschiebt sich nichts */
+.readout .deg {
+  grid-column: 3;
+}
+.readout .wind {
+  grid-column: 5;
+}
+.readout .hum {
+  grid-column: 6;
 }
 .readout .rain {
+  grid-column: 4;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 .chart {
   position: relative;
-  margin-bottom: 22px;
+  /* Seitlich Platz fuer den Punkt am Rand, sonst wird die Spalte beim Drueberfahren breiter */
+  margin: 0 6px 22px;
   touch-action: none;
   cursor: ew-resize;
 }

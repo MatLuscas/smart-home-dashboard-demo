@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.edge {
+  fill: var(--wd-plate-ink);
+}
+.ground {
+  fill: var(--wd-plate);
+}
+.euro {
+  fill: var(--wd-plate-eu);
+}
+.star {
+  fill: var(--wd-plate-yellow);
+}
+.country {
+  fill: var(--wd-plate);
+  font: 700 28px var(--wd-font-num);
+}
+.text {
+  fill: var(--wd-plate-ink);
+  font: 125px 'GL-Nummernschild', 'DIN Alternate', var(--wd-font-num);
+}
+.hu {
+  fill: var(--wd-plate-seal);
+}
+.hu-blue {
+  fill: var(--wd-plate-blue);
+}
+.hu-yellow {
+  fill: var(--wd-plate-yellow);
+}
+.hu-brown {
+  fill: var(--wd-plate-brown);
+}
+.hu-pink {
+  fill: var(--wd-plate-pink);
+}
+.hu-green {
+  fill: var(--wd-plate-green);
+}
+.hu-orange {
+  fill: var(--wd-plate-orange);
+}
+.hu-mark,
+.hu-year {
+  fill: var(--wd-plate-ink);
+}
+.hu-year {
+  font: 700 16px var(--wd-font-num);
+}
+.seal {
+  fill: var(--wd-plate-seal);
+}
+.seal-ring {
+  fill: var(--wd-plate);
+}
+.seal-path {
+  fill: none;
+}
+.seal-text {
+  fill: var(--wd-plate-ink);
+  font: 600 4.2px var(--wd-font-num);
+}
+.arms-green {
+  fill: var(--wd-plate-green);
+}
+.arms-red {
+  fill: var(--wd-plate-red);
+}
+.arms-white {
+  fill: var(--wd-plate);
+}
+.arms-gold {
+  fill: var(--wd-plate-yellow);
+}
+.arms-river {
+  fill: none;
+  stroke: var(--wd-plate);
+  stroke-width: 2.4;
+}
+.arms-edge {
+  fill: none;
+  stroke: var(--wd-plate-ink);
+  stroke-width: 0.8;
+}

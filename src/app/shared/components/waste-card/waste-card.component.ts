@@ -17,7 +17,7 @@ export function shortWhen(when: string) {
   return d === 0 ? 'Heute' : d === 1 ? 'Morgen' : d === 999 ? upper(when) : `${d} Tage`;
 }
 
-/** Muelltonnen nach naechster Abholung, die naechste links; heute und morgen hervorgehoben. Die folgenden Termine stehen auf Wunsch dabei, am Handy klappt eine Kachel sie beim Antippen auf. */
+/** Muelltonnen nach naechster Abholung, die naechste links; heute und morgen hervorgehoben. Die folgenden Termine stehen auf Wunsch dabei, am Handy klappt ein Tipp auf eine Kachel sie bei allen auf. */
 @Component({
   selector: 'wd-waste-card',
   encapsulation: ViewEncapsulation.ShadowDom,
@@ -28,12 +28,8 @@ export function shortWhen(when: string) {
 export class WasteCardComponent {
   private readonly ha = inject(HassService);
   readonly showDates = input(false);
-  /** Am Handy aufgeklappte Tonne */
-  protected readonly open = signal<string | null>(null);
-
-  protected toggle(entity: string) {
-    this.open.set(this.open() === entity ? null : entity);
-  }
+  /** Aufgeklappt: die folgenden Termine aller Tonnen, egal welche angetippt wurde */
+  protected readonly open = signal(false);
 
   protected readonly bins = computed(() =>
     WASTE.map((b) => {

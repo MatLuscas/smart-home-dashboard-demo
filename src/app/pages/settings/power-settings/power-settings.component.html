@@ -17,15 +17,19 @@
               <span class="grow">Lampen<span class="muted small num block">{{ g.learned }} gelernt</span></span>
               <wd-icon name="chevron" [size]="16" class="chev" [class.open]="lampsOpen().includes(g.room)" />
             </button>
-            @if (lampsOpen().includes(g.room)) {
-              @for (l of g.lamps; track l.id) {
-                <button type="button" class="row lamp" [class.on]="shown() === l.id" [attr.aria-pressed]="shown() === l.id" (click)="pick(l.id)">
-                  <span class="ico"><wd-icon [name]="l.icon" [size]="16" /></span>
-                  <span class="grow">{{ l.name }}<span class="muted small num block">{{ l.detail }}</span></span>
-                  <b class="num">{{ l.value }}</b>
-                </button>
-              }
-            }
+            <div class="reveal lamps" [class.open]="lampsOpen().includes(g.room)">
+              <div>
+                <div class="row-list">
+                  @for (l of g.lamps; track l.id) {
+                    <button type="button" class="row lamp" [class.on]="shown() === l.id" [attr.aria-pressed]="shown() === l.id" (click)="pick(l.id)">
+                      <span class="ico"><wd-icon [name]="l.icon" [size]="16" /></span>
+                      <span class="grow">{{ l.name }}<span class="muted small num block">{{ l.detail }}</span></span>
+                      <b class="num">{{ l.value }}</b>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
           }
         </div>
       </section>
@@ -137,7 +141,7 @@
 </ng-template>
 
 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
-<dialog #prof (click)="closeProfile($event)" (close)="editing.set(null)">
+<dialog #prof (click)="closeProfile($event)" (close)="profileClosed()">
   @if (editing(); as e) {
     <form class="dialog-form" (submit)="$event.preventDefault(); saveProfile()">
       <div class="dialog-head">
@@ -174,7 +178,7 @@
             <input class="field num" type="text" inputmode="decimal" [value]="fmt(e.load.minMinutes)" (change)="edit('minMinutes', val($event))"
           /></label>
           <label
-            ><span class="muted small">bis min</span>
+            ><span class="muted small">Bis min</span>
             <input class="field num" type="text" inputmode="decimal" [value]="fmt(e.load.maxMinutes)" (change)="edit('maxMinutes', val($event))"
           /></label>
         </div>

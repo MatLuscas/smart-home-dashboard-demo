@@ -1,0 +1,81 @@
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
+<dialog #dlg (click)="closeOnBackdrop($event)" (close)="closed()">
+  <div class="dialog-form">
+    <div class="dialog-head">
+      <h2>Laden</h2>
+      <button
+        type="button"
+        class="btn sm icon"
+        aria-label="Schließen"
+        title="Schließen"
+        (click)="close()"
+      >
+        <wd-icon name="close" [size]="18" />
+      </button>
+    </div>
+    <div class="dialog-body body">
+      <div class="chart">
+        @if (curve(); as c) {
+          <div animate.enter="fade-in">
+            <div class="line">
+              <b>{{ c.title }}</b><span class="muted small num">Max. {{ c.peak }}</span>
+            </div>
+            <svg
+              viewBox="0 0 200 100"
+              preserveAspectRatio="none"
+              role="img"
+              [attr.aria-label]="
+                'Ladekurve ' + c.start + ' bis ' + c.stop + ', höchstens ' + c.peak
+              "
+            >
+              <path class="area" [attr.d]="c.area" />
+              <path class="stroke" [attr.d]="c.line" />
+            </svg>
+            <div class="line muted small num" aria-hidden="true">
+              <span>{{ c.start }}</span><span>{{ c.stop }}</span>
+            </div>
+            <div class="sums">
+              <div class="stat">
+                <span class="muted small">Geladen</span><b class="num big">{{ c.kwh }}</b>
+              </div>
+              <div class="stat">
+                <span class="muted small">Dauer</span><b class="num big">{{ c.time }}</b>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+      @if (goal() !== null) {
+        <div class="goal">
+          <b>Ladeziel</b>
+          <div class="seg" role="group" aria-label="Ladeziel">
+            @for (g of goals; track g) {
+              <button
+                type="button"
+                class="num"
+                [class.on]="goal() === g"
+                [attr.aria-pressed]="goal() === g"
+                (click)="setGoal(g)"
+              >
+                {{ g }} %
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="dialog-actions">
+      <button
+        type="button"
+        class="btn"
+        [class.primary]="!on()"
+        [attr.aria-label]="on() ? 'Laden stoppen' : 'Laden starten'"
+        (click)="toggled.emit()"
+      >
+        <wd-icon name="power" [size]="18" /><span class="wide-only" [wdSwap]="on()">{{
+          on() ? 'Laden stoppen' : 'Laden starten'
+        }}</span>
+      </button>
+    </div>
+  </div>
+</dialog>

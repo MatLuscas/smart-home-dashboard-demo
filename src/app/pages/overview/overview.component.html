@@ -9,14 +9,14 @@
   <div class="side">
     <div class="scenes">
       @if (tv().on) {
-        <div class="scene tv">
-          <button type="button" class="tv-open" aria-label="Fernbedienung öffnen" (click)="openRemote()">
+        <div class="scene tv" animate.enter="fade-in">
+          <button type="button" class="tv-open press" aria-label="Fernbedienung öffnen" (click)="openRemote()">
             <span class="ico"><wd-icon name="tv" /></span
             ><span class="tv-name"
               ><span>Fernseher</span><span class="muted small">{{ tv().app || 'An' }}</span></span
             >
           </button>
-          <div class="seg" role="group" aria-label="Licht beim Fernsehen">
+          <div class="seg fit" role="group" aria-label="Licht beim Fernsehen">
             <button type="button" [class.on]="tv().light === 'off'" (click)="tvLightOff()">Aus</button>
             <button type="button" [class.on]="tv().light === 'dark'" (click)="scene(tvDark)">Dunkel</button>
             <button type="button" [class.on]="tv().light === 'bright'" (click)="scene(tvBright)">Hell</button>
@@ -27,18 +27,24 @@
       }
       <button
         type="button"
-        class="scene kill"
-        (click)="data.allOff()"
-        [disabled]="data.lightsOn() === 0"
+        class="scene press"
+        [class.kill]="!canRestore()"
+        (click)="canRestore() ? undo.restoreAllOff() : data.allOff()"
+        [disabled]="!canRestore() && data.lightsOn() === 0"
       >
-        <span class="ico"><wd-icon name="power" [stroke]="2.4" /></span>Alles aus
+        @if (canRestore()) {
+          <wd-ring class="left" animate.enter="fade-in" [value]="undo.left()"><wd-icon name="bulb" [size]="18" /></wd-ring
+          ><span animate.enter="fade-in">Wieder einschalten</span>
+        } @else {
+          <span class="ico"><wd-icon name="power" [stroke]="2.4" /></span><span>Alles aus</span>
+        }
       </button>
     </div>
 
     <wd-now-strip class="strip" [part]="tv().on ? 'all' : 'rest'" />
 
     <section
-      class="card weather"
+      class="card weather press"
       data-jump="weather"
       aria-label="Wetter"
       role="button"

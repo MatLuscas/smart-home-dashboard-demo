@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PRIVATE_KEY, PrivateConfig, applyPrivateConfig } from './config';
-import { LIGHT_ADAPTIVE } from './config/home';
+import { LIGHT_ADAPTIVE, ROOMS } from './config/home';
+import { EXPECT_MS, Expected, expectAfter, stillExpected } from './expected';
 import { Hass, HassConnection, HassEntity } from './hass.types';
 import { ToastService } from './toast.service';
 
@@ -24,11 +25,33 @@ export class HassService {
   readonly userId = signal('');
   readonly states = computed(() => (this.ready() ? (this.hass()?.states ?? {}) : {}));
 
+  /** Nach einem Tipp sofort der neue Zustand, bis HA ihn meldet; klappt es nicht, steht nach kurzem wieder der alte da */
+  private readonly expected = signal<Record<string, Expected>>({});
+
   constructor() {
     effect(() => {
       const connection = this.connection();
       if (connection) untracked(() => void this.start(connection));
     });
+    effect(() => {
+      const states = this.states();
+      this.expected.update((x) => stillExpected(x, states, Date.now()));
+    });
+  }
+
+  /** Vor jedem Schalten mit den Entitaeten, die es trifft: UndoService merkt sich den Stand */
+  beforeSwitch: (ids: string[]) => void = () => undefined;
+
+  private expect(service: string, ids: string[]) {
+    // Ein Raumlicht schaltet seine Lampen mit, die Raumkarte zaehlt sie
+    const all = ids.flatMap((id) => [id, ...(ROOMS.find((r) => r.toggle === id)?.members ?? [])]);
+    const target = service === 'toggle' && ids.length === 1 ? (this.isOn(ids[0]) ? 'turn_off' : 'turn_on') : service;
+    const next = expectAfter(target, all, (id) => this.value(id), Date.now());
+    if (!Object.keys(next).length) return () => undefined;
+    this.expected.update((x) => ({ ...x, ...next }));
+    const drop = () => this.expected.update((x) => Object.fromEntries(Object.entries(x).filter(([id, e]) => next[id] !== e)));
+    setTimeout(drop, EXPECT_MS);
+    return drop;
   }
 
   private async start(connection: HassConnection) {
@@ -52,7 +75,9 @@ export class HassService {
   }
 
   entity(id: string): HassEntity | undefined {
-    return this.states()[id];
+    const real = this.states()[id];
+    const next = this.expected()[id];
+    return next && real ? { ...real, state: next.state } : real;
   }
 
   value(id: string): string {
@@ -81,13 +106,15 @@ export class HassService {
   ) {
     const hass = this.hass();
     if (!hass) return Promise.resolve();
+    if (entityId) this.beforeSwitch([entityId].flat());
+    const undo = entityId ? this.expect(service, [entityId].flat()) : undefined;
     const result = hass.callService(
       domain,
       service,
       data,
       entityId ? { entity_id: entityId } : undefined,
     );
-    result.catch((e: { message?: string }) => this.fail(e));
+    result.catch((e: { message?: string }) => { undo?.(); this.fail(e); });
     return result;
   }
 
@@ -119,7 +146,15 @@ export class HassService {
     const domain = entityId.split('.')[0];
     if (domain === 'scene') return this.call('scene', 'turn_on', entityId);
     if (domain === 'script') return this.call('script', 'turn_on', entityId);
-    if (this.adaptiveKelvin(entityId)) return this.call('script', 'licht_an', undefined, { lampen: [entityId] });
+    if (this.adaptiveKelvin(entityId)) {
+      this.beforeSwitch([entityId]);
+      const undo = this.expect('turn_on', [entityId]);
+      const result = this.call('script', 'licht_an', undefined, { lampen: [entityId] });
+      result.catch(undo);
+      return result;
+    }
+    // Zeigt die Seite schon den erwarteten Zustand, dreht `toggle` in HA vielleicht noch den alten um: dann ausdruecklich
+    if (this.expected()[entityId]) return this.call('homeassistant', this.isOn(entityId) ? 'turn_off' : 'turn_on', entityId);
     return this.call('homeassistant', 'toggle', entityId);
   }
 

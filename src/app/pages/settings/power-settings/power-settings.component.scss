@@ -1,9 +1,10 @@
 @use 'shared';
+@use 'dialog';
 
 /* Breit: links Geraete, Lampen und freie Profile untereinander, rechts die Laeufe des gewaehlten Eintrags */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: shared.$split;
   gap: 20px;
   align-items: start;
 }
@@ -54,6 +55,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+}
+/* Zugeklappt bleibt unten keine Linie stehen */
+.lamps:not(.open) {
+  border-top-color: transparent;
 }
 .row.lamp {
   padding-left: 24px;

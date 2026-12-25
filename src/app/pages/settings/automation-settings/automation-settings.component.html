@@ -45,7 +45,7 @@
                       <div class="name">
                         <button
                           type="button"
-                          class="what"
+                          class="what hit"
                           [attr.aria-expanded]="open() === a.entity"
                           (click)="toggleInfo(a.entity)"
                         >
@@ -64,34 +64,36 @@
                         (click)="toggle(a)"
                       ></button>
                     </div>
-                    @if (open() === a.entity) {
-                      <p class="info small muted">{{ a.info }}</p>
-                      @if (a.white && whiteOf(a.white.entity); as w) {
-                        <div class="white">
-                          <input
-                            class="temp"
-                            type="range"
-                            [min]="w.min"
-                            [max]="w.max"
-                            [step]="w.step"
-                            [value]="w.value"
-                            [attr.aria-label]="a.white.label"
-                            [attr.aria-valuetext]="w.word"
-                            (change)="setWhite(a.white.entity, $any($event.target).value)"
-                          />
-                          <div class="ends muted small"><span>Warm</span><b>{{ a.white.label }}: {{ w.word }}</b><span>Neutral</span></div>
-                        </div>
-                      }
-                      @if (a.who.length) {
-                        <div class="who" role="group" [attr.aria-label]="a.name + ': bekommt'">
-                          @for (p of a.who; track p.name) {
-                            <button type="button" class="pill" [class.blue]="p.on" [attr.aria-pressed]="p.on" (click)="setRecipient(p)">
-                              {{ p.name }}
-                            </button>
-                          }
-                        </div>
-                      }
-                    }
+                    <div class="reveal" [class.open]="open() === a.entity">
+                      <div>
+                        <p class="info small muted">{{ a.info }}</p>
+                        @if (a.white && whiteOf(a.white.entity); as w) {
+                          <div class="white">
+                            <input
+                              class="temp"
+                              type="range"
+                              [min]="w.min"
+                              [max]="w.max"
+                              [step]="w.step"
+                              [value]="w.value"
+                              [attr.aria-label]="a.white.label"
+                              [attr.aria-valuetext]="w.word"
+                              (change)="setWhite(a.white.entity, $any($event.target).value)"
+                            />
+                            <div class="ends muted small"><span>Warm</span><b>{{ a.white.label }}: {{ w.word }}</b><span>Neutral</span></div>
+                          </div>
+                        }
+                        @if (a.who.length) {
+                          <div class="who" role="group" [attr.aria-label]="a.name + ': bekommt'">
+                            @for (p of a.who; track p.name) {
+                              <button type="button" class="pill" [class.blue]="p.on" [attr.aria-pressed]="p.on" (click)="setRecipient(p)">
+                                {{ p.name }}
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
                   </div>
                 }
               </div>

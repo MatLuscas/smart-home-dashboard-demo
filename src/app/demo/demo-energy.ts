@@ -8,10 +8,14 @@ const DAY = 86_400_000;
 /** Das E-Auto laedt an der Wallbox hinter dem Hauszaehler, als Verbraucher unter seinem Namen */
 export const CAR_NAME = 'Xpeng L03';
 export const CAR_ID = carLoadId(CAR_NAME);
+/** Der Golf (Hybrid) laedt an der Steckdose, immer morgens vor der Arbeit */
+export const GOLF_NAME = 'Golf 8 GTE';
+export const GOLF_ID = carLoadId(GOLF_NAME);
 
 /** Verbraucher, die die Simulation kennt; Namen und Symbole wie in config/energy.ts */
 export const DEMO_LOADS = [
   { id: CAR_ID, name: CAR_NAME, icon: 'car', room: 'Garage', entity: 'binary_sensor.xpeng_l03_laedt', maxW: 11_500, lo: 1400, hi: 11_500, timed: true },
+  { id: GOLF_ID, name: GOLF_NAME, icon: 'car', room: 'Garage', entity: 'binary_sensor.golf_laedt', maxW: 4000, lo: 2000, hi: 4000, timed: true },
   { id: 'dryer', name: 'Trockner', icon: 'dryer', room: 'Keller', entity: 'sensor.trockner_zustand', maxW: 900, lo: 300, hi: 900, timed: true },
   { id: 'washer', name: 'Waschmaschine', icon: 'washer', room: 'Keller', entity: 'sensor.keller_waschmaschine_steckdose_derzeitiger_verbrauch', maxW: 3000, lo: 5, hi: 3000, timed: false },
   { id: 'dishwasher', name: 'Spülmaschine', icon: 'dishwasher', room: 'Küche', maxW: 2500, lo: 1700, hi: 2500, timed: false },
@@ -52,6 +56,18 @@ export function carSession(day: number) {
   const from = day + (45 + Math.floor(noise(day / DAY + 5) * 105)) * MIN;
   return { from, to: from + (kwh / 10.9) * HOUR, kwh };
 }
+
+/** Laden des Golfs: etwa jeden zweiten Tag ab 4 Uhr, 4 bis 9 kWh mit 3,6 kW, dazu auf jeden Fall gestern */
+export function golfSession(day: number) {
+  const today = dayStart(SESSION_START);
+  if (day >= today || (day !== dayStart(today - DAY / 2) && noise(day / DAY + 611) > 0.5)) return null;
+  const kwh = 4 + noise(day / DAY + 41) * 5;
+  const from = day + 4 * HOUR + Math.floor(noise(day / DAY + 8) * 25) * MIN;
+  return { from, to: from + (kwh / 3.6) * HOUR, kwh };
+}
+/** Was die Autos an einem Tag geladen haben */
+const sessionOf = (id: string, day: number) => (id === GOLF_ID ? golfSession(day) : id === CAR_ID ? carSession(day) : null);
+
 function carW(t: number) {
   if (t >= dayStart(SESSION_START)) {
     let w = 0;
@@ -128,6 +144,8 @@ export function powerAt(t: number) {
   const parts = runsAt(t).map((x) => ({ id: x.id, w: Math.round(x.w(t)) }));
   const car = carW(t);
   if (car) parts.push({ id: CAR_ID, w: car });
+  const golf = golfSession(dayStart(t));
+  if (golf && t >= golf.from && t < golf.to) parts.push({ id: GOLF_ID, w: 3600 });
   const base = baseAt(t);
   return { w: base + parts.reduce((a, p) => a + p.w, 0), base, parts };
 }
@@ -155,7 +173,8 @@ export function stromResult() {
   const open = new Map<string, { from: number; kwh: number; peak: number }>();
   let quiet = Infinity;
   for (let t = from; t < now; t += MIN) {
-    const p = powerAt(t);
+    // Die laufende Minute zaehlt mit dem Stand von jetzt, sonst fehlte ein eben gestartetes Laden bis zur naechsten
+    const p = powerAt(t + MIN > now ? now : t);
     quiet = Math.min(quiet, p.base);
     const hourKey = String(Math.floor(t / HOUR));
     for (const x of p.parts) {
@@ -229,7 +248,7 @@ export function meterRows(start: number, end: number, period: 'hour' | 'day' | '
     if (period === 'hour' || t >= dayStart(now) - DAY) {
       const stop = Math.min(t + step, now);
       for (let m = t; m < stop; m += MIN) kwh += (m < SESSION_START ? powerAt(m).w : (liveSamples.at(-1)?.w ?? powerAt(m).w)) / 60_000;
-    } else kwh = dayKwh(t) + (carSession(t)?.kwh ?? 0);
+    } else kwh = dayKwh(t) + (carSession(t)?.kwh ?? 0) + (golfSession(t)?.kwh ?? 0);
     energy.push({ start: t, end: t + step, change: kwh, state: 0 });
   }
   let state = METER_NOW - energy.filter((r) => r.start >= now).reduce((a, r) => a + r.change, 0);
@@ -248,7 +267,7 @@ export function loadDayRows(id: string, start: number) {
     tv: [1, 0.17], vacuum: [1, 0.2], [BASE_ID]: [1, 4.1],
   };
   for (let t = dayStart(start); t < dayStart(Date.now()); t += DAY) {
-    if (id === CAR_ID) { out.push({ start: t, end: t + DAY, change: carSession(t)?.kwh ?? 0, state: 0 }); continue; }
+    if (id === CAR_ID || id === GOLF_ID) { out.push({ start: t, end: t + DAY, change: sessionOf(id, t)?.kwh ?? 0, state: 0 }); continue; }
     const [chance, kwh] = share[id] ?? [1, 0.05];
     const n = noise(t / DAY + id.length * 13);
     out.push({ start: t, end: t + DAY, change: n < chance ? kwh * (0.8 + n * 0.4) : 0, state: 0 });
@@ -256,12 +275,12 @@ export function loadDayRows(id: string, start: number) {
   return out;
 }
 
-/** Stunden des Autos vor heute (kWh je Stunde), fuer die Ladevorgaenge in der Auto-Ansicht */
-export function carHourRows(start: number) {
+/** Stunden eines Autos vor heute (kWh je Stunde), fuer die Ladevorgaenge in der Auto-Ansicht */
+export function carHourRows(id: string, start: number) {
   const out: { start: number; end: number; change: number; state: number }[] = [];
   for (let t = Math.floor(start / HOUR) * HOUR; t < dayStart(Date.now()); t += HOUR) {
-    const s = carSession(dayStart(t));
-    const kwh = s ? (Math.max(0, Math.min(t + HOUR, s.to) - Math.max(t, s.from)) / HOUR) * 10.9 : 0;
+    const s = sessionOf(id, dayStart(t));
+    const kwh = s ? (Math.max(0, Math.min(t + HOUR, s.to) - Math.max(t, s.from)) / HOUR) * (id === GOLF_ID ? 3.6 : 10.9) : 0;
     out.push({ start: t, end: t + HOUR, change: kwh, state: 0 });
   }
   return out;
@@ -270,8 +289,15 @@ export function carHourRows(start: number) {
 /** Ladeleistung des Autos in kW als Verlauf wie history/history_during_period, fuer die Ladekurve */
 export function carPowerHistory(from: number) {
   const rows = carLog.filter((x) => x.t >= from).map((x) => ({ s: (x.w / 1000).toFixed(1), lu: x.t / 1000 }));
-  const before = [...carLog].reverse().find((x) => x.t < from);
-  return before ? [{ s: (before.w / 1000).toFixed(1), lu: from / 1000 }, ...rows] : rows;
+  // Fruehere Naechte: leichte Schwankung, kurz vor dem Ziel weniger
+  const past: { s: string; lu: number }[] = [];
+  for (let day = dayStart(from); day < dayStart(SESSION_START); day = dayStart(day + 1.1 * DAY)) {
+    const s = carSession(day);
+    if (!s || s.from < from) continue;
+    for (let t = s.from; t < s.to; t += 10 * 60_000) past.push({ s: (s.to - t <= 20 * 60_000 ? 9.1 : 11 - noise(t / 600_000) * 0.4).toFixed(1), lu: t / 1000 });
+    past.push({ s: '0.0', lu: s.to / 1000 });
+  }
+  return [...past, ...rows];
 }
 
 /** Gefahrene Kilometer je Tag: unter der Woche Pendeln, am Wochenende mal nichts, mal ein Ausflug */
@@ -282,16 +308,40 @@ export function carKm(day: number) {
   return Math.round(28 + r * 26);
 }
 
+/** Der Golf faehrt kuerzere Wege, jeden siebten Tag gar nicht */
+export function golfKm(day: number) {
+  const r = noise(day / DAY + 727);
+  return r < 0.15 ? 0 : Math.round(9 + r * 34);
+}
+
+export const ODOMETER = { xpeng: 8412, golf: 31_268 };
+
 /** Tageszeilen des Kilometerstands (state_class total_increasing): `change` sind die km des Tages, heute bis jetzt */
-export function odometerRows(from: number, now: number) {
+export function odometerRows(from: number, now: number, state = ODOMETER.xpeng, kmOf = carKm) {
   const out: { start: number; end: number; change: number; state: number }[] = [];
   const today = dayStart(now);
-  let state = 8412;
-  const todayKm = Math.round(carKm(today) * 0.6);
+  const todayKm = Math.round(kmOf(today) * 0.6);
   for (let t = today; t >= dayStart(from); t -= DAY) {
-    const km = t === today ? todayKm : carKm(t);
+    const km = t === today ? todayKm : kmOf(t);
     out.unshift({ start: t, end: t + DAY, change: km, state });
     state -= km;
+    // Sommerzeit: der Tag davor kann 23 oder 25 Stunden haben
+    t = dayStart(t - HOUR) + DAY;
   }
   return out;
+}
+
+/** Fahrten des Golfs, je Tag eine: Startkilometer, Strecke und Verbrauch je 100 km, wie das Auto sie nach der Fahrt meldet */
+export function golfTrips(from: number, now: number) {
+  const rows: Record<'start' | 'km' | 'kwh' | 'fuel', { s: string; lu: number }[]> = { start: [], km: [], kwh: [], fuel: [] };
+  for (const d of odometerRows(from, now, ODOMETER.golf, golfKm)) {
+    // Heute endet die Fahrt spaetestens jetzt
+    const at = Math.min(d.start + 17.5 * HOUR, now - MIN);
+    if (!d.change || at <= from || at <= d.start) continue;
+    // Kurze Strecken fast nur mit Strom, ab etwa 25 km hilft der Benziner
+    const electric = Math.min(1, 25 / d.change);
+    const values = { start: d.state - d.change, km: d.change, kwh: 18.5 * electric, fuel: 5.8 * (1 - electric) };
+    for (const k of ['start', 'km', 'kwh', 'fuel'] as const) rows[k].push({ s: String(Math.round(values[k] * 10) / 10), lu: at / 1000 });
+  }
+  return rows;
 }

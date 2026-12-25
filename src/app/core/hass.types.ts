@@ -6,6 +6,8 @@ export interface HassEntity {
   last_changed: string;
   last_updated: string;
   last_reported?: string;
+  /** Wer es geschaltet hat; ohne `user_id` war es eine Automation oder ein Taster */
+  context?: { user_id?: string | null };
 }
 
 export interface HassConnection {

@@ -1,9 +1,9 @@
-import { AUTOMATION_GROUPS, BALCONY_SHOWN, COVER, DRYER, ENERGY, GUEST, LIGHT_ADAPTIVE, LIGHT_ADAPTIVE_PAUSE, LOCK, POWER_METER, ROOMS, TV, VACATION, VACUUM, WASHER, XMAS } from '../core/config';
+import { ALL_OFF_BEFORE, AUTOMATION_GROUPS, BALCONY_SHOWN, COVER, DRYER, ENERGY, GUEST, LIGHT_ADAPTIVE, LIGHT_ADAPTIVE_PAUSE, LOCK, POWER_METER, ROOMS, STEADY_SCRIPT, TV, VACATION, VACUUM, WASHER, XMAS } from '../core/config';
 import { sunTimes } from '../core/sun';
 import { HassEntity } from '../core/hass.types';
-import { DEMO_LOCATION, DEMO_PRIVATE, DEMO_USER, DemoTodo, demoTodos, noise } from './demo-data';
+import { CAR_RUN_MINUTES, DEMO_LOCATION, DEMO_PRIVATE, DEMO_USER, DemoTodo, demoTodos, noise } from './demo-data';
 import { DemoClimate, OUTSIDE_HUMIDITY, airings, outsideTemp } from './demo-climate';
-import { DRYER_RUN, METER_NOW, carLog, carSession, SESSION_START, WASHER_RUN, liveSamples, powerAt, spotAt, spotData } from './demo-energy';
+import { DRYER_RUN, METER_NOW, ODOMETER, carLog, carSession, golfSession, golfTrips, SESSION_START, WASHER_RUN, liveSamples, powerAt, spotAt, spotData } from './demo-energy';
 import { cleaningRoute } from './demo-vacuum';
 
 const MIN = 60_000;
@@ -28,6 +28,21 @@ export const CAR = {
   power: 'sensor.xpeng_l03_ladeleistung', end: 'sensor.xpeng_l03_voll_um', limit: 'number.xpeng_l03_ladeziel', switch: 'switch.xpeng_l03_laden',
   wallboxPower: 'sensor.wallbox_leistung', wallboxToday: 'sensor.wallbox_heute', wallboxTotal: 'sensor.wallbox_gesamt', wallboxStatus: 'sensor.wallbox_status',
 };
+
+/** Golf 8 GTE: Hybrid mit kleinem Akku und Tank, laedt an der Steckdose. Er steht gerade nicht am Strom */
+export const GOLF = {
+  soc: 'sensor.golf_ladestand', range: 'sensor.golf_reichweite_strom', charging: 'binary_sensor.golf_laedt', climate: 'climate.golf', lock: 'lock.golf',
+  location: 'device_tracker.golf', fuel: 'sensor.golf_tank', fuelRange: 'sensor.golf_reichweite_benzin', odometer: 'sensor.golf_kilometerstand',
+  trip: { start: 'sensor.golf_fahrt_start', km: 'sensor.golf_fahrt_strecke', kwh: 'sensor.golf_fahrt_strom', fuel: 'sensor.golf_fahrt_benzin' },
+};
+const STEADY_UNTIL = 'input_datetime.kuche_dauerlicht_bis';
+/** Klima, Enteisen und Sitze gehen nach ihrer Dauer selbst aus */
+const CAR_RUNS: [string, number][] = [
+  [CAR.climate, CAR_RUN_MINUTES.climate], [GOLF.climate, CAR_RUN_MINUTES.climate],
+  ['switch.xpeng_l03_enteisen', CAR_RUN_MINUTES.defrost], ['switch.golf_enteisen', CAR_RUN_MINUTES.defrost],
+  ['select.xpeng_l03_sitzheizung', CAR_RUN_MINUTES.seat], ['select.xpeng_l03_sitzluftung', CAR_RUN_MINUTES.seat], ['select.golf_sitzheizung', CAR_RUN_MINUTES.seat],
+];
+const COLD_CARS = [CAR.climate, GOLF.climate];
 
 export interface LogEvent {
   when: number; entity_id?: string; state?: string; name?: string; message?: string; domain?: string;
@@ -133,6 +148,8 @@ export class DemoHome {
     this.set('sensor.licht_adaptiv_kelvin', evening ? 2500 : 4200, { friendly_name: 'Adaptives Licht Weiß', unit_of_measurement: 'K' });
     this.set('input_number.licht_adaptiv_abends', 2400, { friendly_name: 'Abends und nachts', min: 2000, max: 3500, step: 100, unit_of_measurement: 'K' });
     this.set('input_boolean.kuche_automatisch_aus', 'on', { friendly_name: 'Küche automatisch aus' });
+    this.setSteady(0);
+    this.set(ALL_OFF_BEFORE, '', { friendly_name: 'Licht vor Alles aus', max: 255 });
 
     // Fenster, Tueren, Melder
     const contact = (id: string, name: string, cls: string, open = false, since = 3 * HOUR) =>
@@ -162,15 +179,37 @@ export class DemoHome {
     this.set(CAR.charging, 'off', { friendly_name: 'Xpeng L03 lädt', device_class: 'battery_charging' }, lastCharge);
     this.set(CAR.climate, 'off', { friendly_name: 'Xpeng L03 Klima', hvac_modes: ['off', 'heat_cool'], temperature: 21, current_temperature: 6, min_temp: 16, max_temp: 28, target_temp_step: 0.5 });
     this.set(CAR.lock, 'locked', { friendly_name: 'Xpeng L03' }, plugged);
-    for (const [id, name] of [['switch.xpeng_l03_enteisen', 'Enteisen'], ['switch.xpeng_l03_sitzheizung', 'Sitzheizung']]) this.set(id, 'off', { friendly_name: `Xpeng L03 ${name}` });
-    for (const [id, name] of [['button.xpeng_l03_fenster_schliessen', 'Fenster schließen'], ['button.xpeng_l03_kofferraum_offnen', 'Kofferraum öffnen'], ['button.xpeng_l03_hupen', 'Hupen und blinken']]) this.set(id, 'unknown', { friendly_name: `Xpeng L03 ${name}` });
+    this.set('switch.xpeng_l03_enteisen', 'off', { friendly_name: 'Xpeng L03 Enteisen' });
+    for (const [id, name] of [['xpeng_l03_sitzheizung', 'Xpeng L03 Sitzheizung'], ['xpeng_l03_sitzluftung', 'Xpeng L03 Sitzlüftung'], ['golf_sitzheizung', 'Golf Sitzheizung']]) {
+      this.set(`select.${id}`, 'Aus', { friendly_name: name, options: ['Aus', 'Stufe 1', 'Stufe 2', 'Stufe 3'] });
+    }
+    // Ein Fenster steht noch einen Spalt offen, die Kachel zeigt es und schliesst es
+    this.set('binary_sensor.xpeng_l03_fenster', 'on', { friendly_name: 'Xpeng L03 Fenster', device_class: 'window' }, now - 95 * MIN);
+    this.set('binary_sensor.xpeng_l03_kofferraum', 'off', { friendly_name: 'Xpeng L03 Kofferraum', device_class: 'opening' }, plugged);
+    for (const [id, name] of [['button.xpeng_l03_fenster_schliessen', 'Fenster schließen'], ['button.xpeng_l03_kofferraum', 'Kofferraum'], ['button.xpeng_l03_hupen', 'Hupen und blinken']]) this.set(id, 'unknown', { friendly_name: `Xpeng L03 ${name}` });
     this.set(CAR.doors, 'off', { friendly_name: 'Xpeng L03 Türen', device_class: 'door' }, plugged);
-    this.set(CAR.odometer, 8412, { friendly_name: 'Xpeng L03 Kilometerstand', unit_of_measurement: 'km' });
+    this.set(CAR.odometer, ODOMETER.xpeng, { friendly_name: 'Xpeng L03 Kilometerstand', unit_of_measurement: 'km' });
     this.set(CAR.location, 'home', { friendly_name: 'Xpeng L03', source_type: 'gps' }, plugged);
     this.set(CAR.wallboxToday, 0, { friendly_name: 'Wallbox heute', unit_of_measurement: 'kWh', device_class: 'energy' });
     this.set(CAR.wallboxTotal, 2416.3, { friendly_name: 'Wallbox gesamt', unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
     this.carStep(0);
-
+    const golf = (id: string, state: string | number, name: string, unit = '', extra: Record<string, unknown> = {}, at = plugged) =>
+      this.set(id, state, { friendly_name: `Golf ${name}`, ...(unit ? { unit_of_measurement: unit } : {}), ...extra }, at);
+    golf(GOLF.soc, 71, 'Ladestand', '%', { device_class: 'battery' });
+    golf(GOLF.range, 38, 'Reichweite Strom', 'km');
+    golf(GOLF.fuel, 64, 'Tank', '%');
+    golf(GOLF.fuelRange, 510, 'Reichweite Benzin', 'km');
+    golf(GOLF.odometer, ODOMETER.golf, 'Kilometerstand', 'km');
+    golf(GOLF.charging, 'off', 'lädt', '', { device_class: 'battery_charging' }, golfSession(new Date(now).setHours(0, 0, 0, 0) - 12 * HOUR)?.to ?? plugged);
+    golf(GOLF.lock, 'locked', 'Schloss');
+    golf(GOLF.location, 'not_home', 'Standort', '', { source_type: 'gps' });
+    golf(GOLF.climate, 'off', 'Klima', '', { hvac_modes: ['off', 'heat_cool'], temperature: 21, current_temperature: 6, min_temp: 16, max_temp: 28, target_temp_step: 0.5 });
+    golf('switch.golf_enteisen', 'off', 'Enteisen');
+    golf('button.golf_fenster_schliessen', 'unknown', 'Fenster schließen');
+    golf('binary_sensor.golf_fenster', 'off', 'Fenster', '', { device_class: 'window' });
+    golf('button.golf_hupen', 'unknown', 'Hupen und blinken');
+    const trips = golfTrips(now - 7 * 24 * HOUR, now);
+    for (const k of ['start', 'km', 'kwh', 'fuel'] as const) golf(GOLF.trip[k], trips[k].at(-1)?.s ?? 0, `Fahrt ${k}`);
     // Batterien
     const battery = (id: string, name: string, level: number) => this.set(id, level, { friendly_name: name, device_class: 'battery', unit_of_measurement: '%' });
     battery('sensor.balkon_tur_battery', 'Balkontür Batterie', 84);
@@ -519,12 +558,21 @@ export class DemoHome {
       this.set(CAR.wallboxTotal, Math.round((Number(this.value(CAR.wallboxTotal)) + add) * 1000) / 1000, this.states[CAR.wallboxTotal].attributes);
     }
     // Innenraum: mit Klima in etwa acht Minuten zum Ziel, ohne langsam zurueck auf 6 °C
-    const a = this.states[CAR.climate].attributes;
+    for (const id of COLD_CARS) this.carClimate(id, seconds);
+    for (const [id, minutes] of CAR_RUNS) {
+      const s = this.states[id];
+      if (s && !['off', 'Aus'].includes(s.state) && Date.now() - Date.parse(s.last_changed) >= minutes * MIN) this.set(id, id.startsWith('select.') ? 'Aus' : 'off');
+    }
+  }
+
+  private carClimate(id: string, seconds: number) {
+    const a = this.states[id]?.attributes;
+    if (!a) return;
     const cur = Number(a['current_temperature']);
-    const target = this.value(CAR.climate) === 'off' ? 6 : Number(a['temperature']);
-    const step = (this.value(CAR.climate) === 'off' ? 0.005 : 0.03) * seconds;
+    const target = this.value(id) === 'off' ? 6 : Number(a['temperature']);
+    const step = (this.value(id) === 'off' ? 0.005 : 0.03) * seconds;
     const temp = Math.abs(target - cur) <= step ? target : cur + Math.sign(target - cur) * step;
-    if (temp !== cur) this.set(CAR.climate, this.value(CAR.climate), { current_temperature: Math.round(temp * 10) / 10 });
+    if (temp !== cur) this.set(id, this.value(id), { current_temperature: Math.round(temp * 10) / 10 });
   }
 
   /** Saugroboter: ein Schritt der Route je Takt, danach zurueck zur Station und Mopps waschen */
@@ -585,6 +633,12 @@ export class DemoHome {
       case 'script': {
         const name = service === 'turn_on' ? ids[0]?.replace('script.', '') : service;
         if (name === 'licht_an') for (const id of (data['lampen'] as string[] | undefined) ?? []) this.switchEntity(id, 'turn_on', { color_temp_kelvin: Number(this.value('sensor.licht_adaptiv_kelvin')) });
+        if (name === STEADY_SCRIPT) {
+          const h = Number(data['stunden']) || 0;
+          this.setSteady(h ? Date.now() + h * HOUR : 0);
+          this.switchEntity('input_boolean.kuche_automatisch_aus', 'turn_off', {});
+          this.switchEntity('light.kuche_licht', 'turn_on', {});
+        }
         if (name === 'fernseher_an') this.setTv(true);
         if (name === VACUUM.script) this.startRobot((data['rooms'] as number[] | undefined)?.length ? (data['rooms'] as number[]) : VACUUM.rooms.map((x) => x.id));
         if (name === VACUUM.dockScript) this.dockRobot();
@@ -630,6 +684,8 @@ export class DemoHome {
       }
       case 'button': {
         for (const id of ids) if (this.states[id]) this.set(id, new Date().toISOString());
+        for (const id of ids) if (id.endsWith('_fenster_schliessen')) this.set(id.replace('button.', 'binary_sensor.').replace('_schliessen', ''), 'off');
+        if (ids.includes('button.xpeng_l03_kofferraum')) this.set('binary_sensor.xpeng_l03_kofferraum', this.value('binary_sensor.xpeng_l03_kofferraum') === 'on' ? 'off' : 'on');
         if (ids.includes(VACUUM.stop)) { this.set(VACUUM.entity, 'idle', { 'clean_type_status-17-9': 1 }); this.set(VACUUM.status, 'Idle'); }
         return done();
       }
@@ -637,6 +693,10 @@ export class DemoHome {
         for (const id of ids) this.set(id, String(data['option']));
         if (ids.includes(VACUUM.setMode)) this.set(VACUUM.mode, String(data['option']));
         for (const id of ids) if (id.startsWith('select.robi_set_')) this.set(id.replace('_set_', '_'), String(data['option']));
+        return done();
+      }
+      case 'input_datetime': {
+        if (ids.includes(STEADY_UNTIL)) this.setSteady(Number(data['timestamp']) * 1000);
         return done();
       }
       case 'input_text': case 'input_number': {
@@ -683,6 +743,11 @@ export class DemoHome {
     } else if (data['rgb_color'] && modes.includes('hs')) Object.assign(next, { color_mode: 'hs', rgb_color: data['rgb_color'], color_temp_kelvin: null });
     else if (!a['color_mode']) Object.assign(next, { color_mode: modes.includes('color_temp') ? 'color_temp' : modes[0], ...(modes.includes('color_temp') && !a['rgb_color'] ? { color_temp_kelvin: a['color_temp_kelvin'] ?? 2700 } : {}) });
     this.set(id, 'on', next);
+  }
+
+  /** Ende des Dauerlichts in der Kueche, 0 heisst bis Gute Nacht (steady.calc.ts) */
+  private setSteady(end: number) {
+    this.set(STEADY_UNTIL, end ? iso(end) : '1970-01-01', { friendly_name: 'Küche Dauerlicht bis', has_date: true, has_time: true, timestamp: Math.round(end / 1000) });
   }
 
   private allLights(state: 'off') {
@@ -744,7 +809,7 @@ export class DemoHome {
         if (data['status']) i.status = data['status'] as DemoTodo['status'];
         if (data['rename']) i.summary = String(data['rename']);
         if (data['description'] !== undefined) i.description = String(data['description']);
-        if (data['due_date']) i.due = String(data['due_date']);
+        if (data['due_date'] !== undefined) i.due = data['due_date'] ? String(data['due_date']) : undefined;
       }
     }
     if (service === 'remove_item') {

@@ -1,13 +1,14 @@
-<div class="seg sections" role="tablist">
+<div class="seg lg sections" role="tablist">
   @for (s of sections; track s.id) {
     <button
       type="button"
       role="tab"
       [class.on]="section() === s.id"
       [attr.aria-selected]="section() === s.id"
+      [attr.aria-label]="s.label"
       (click)="section.set(s.id)"
     >
-      {{ s.label }}
+      <wd-icon [name]="s.icon" [size]="18" /><span class="wide-only">{{ s.label }}</span>
     </button>
   }
 </div>

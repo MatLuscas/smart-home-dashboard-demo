@@ -1,4 +1,6 @@
 @use 'shared';
+@use 'dialog';
+@use 'seg';
 
 .title {
   display: flex;
@@ -78,7 +80,15 @@ dialog .row {
   gap: 14px;
   min-width: 0;
 }
-.more summary {
+.clean {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wd-line);
+}
+.clean-head {
+  width: 100%;
+  border: 0;
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -87,20 +97,12 @@ dialog .row {
   border-radius: 12px;
   background: var(--wd-surface-2);
   cursor: pointer;
-  list-style: none;
 }
-.more summary::-webkit-details-marker {
-  display: none;
-}
-.more .grow {
+.clean .grow {
   flex: 1;
 }
-.more .chev {
+.clean .chev {
   color: var(--wd-muted);
-  transition: transform 0.15s;
-}
-.more[open] .chev {
-  transform: rotate(90deg);
 }
 .more-fields {
   display: flex;

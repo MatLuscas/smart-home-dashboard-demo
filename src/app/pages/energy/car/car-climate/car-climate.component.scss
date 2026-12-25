@@ -1,0 +1,104 @@
+@use 'shared';
+
+:host {
+  flex: 5;
+  min-width: 0;
+}
+.tile {
+  height: calc(100% - 16px);
+  margin-top: 16px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head,
+.row,
+.target {
+  display: flex;
+  align-items: center;
+}
+.head {
+  gap: 8px;
+}
+.stat {
+  white-space: nowrap;
+}
+.row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+/* Fest breit, sonst wandern die Tasten zwischen 21 und 21,5 */
+.degrees {
+  width: 58px;
+  text-align: center;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--wd-blue) var(--tint), var(--wd-text));
+  transition: color 0.25s;
+}
+.degrees.warm {
+  color: color-mix(in srgb, var(--wd-red) var(--tint), var(--wd-text));
+}
+/* Restzeit laeuft als Kreis um das Symbol ab */
+.left {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Was zusammengehoert, liegt in einer Leiste: Temperatur, Heizung und Lueftung am Sitz. Waermer ist rot, kaelter blau */
+.group {
+  display: flex;
+  border-radius: 18px;
+  background: var(--wd-surface-3);
+}
+.group > .btn:not(.blue, .red) {
+  background: none;
+}
+.tone-icon,
+.extra {
+  position: relative;
+}
+.extra {
+  background: var(--wd-surface-3);
+}
+/* Blass, solange es aus ist: man erkennt warm und kalt, kraeftig ist nur, was laeuft */
+.heat {
+  color: color-mix(in srgb, var(--wd-red) 60%, var(--wd-surface-3));
+}
+.air {
+  color: color-mix(in srgb, var(--wd-blue) 60%, var(--wd-surface-3));
+}
+.running .heat {
+  color: var(--wd-red);
+}
+.running .air {
+  color: var(--wd-blue);
+}
+.extra.blue {
+  background: var(--wd-blue-bg);
+  color: var(--wd-blue-fg);
+  border-color: var(--wd-blue-line);
+}
+.extra.red {
+  background: var(--wd-red-bg);
+  color: var(--wd-red-fg);
+  border-color: var(--wd-red);
+}
+/* Der Kreis ist dann der Rand */
+.extra.timed {
+  border-color: transparent;
+}
+.extra .left {
+  inset: -1px;
+}
+.btn,
+.tone-icon {
+  transition:
+    scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1),
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s,
+    opacity 0.25s;
+}

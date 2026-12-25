@@ -6,7 +6,10 @@ import { decimal } from '../../utils/format';
 import { HistoryListComponent } from '../history-list/history-list.component';
 import { IconComponent } from '../icon/icon.component';
 import { lampColor } from '../../utils/lamp-color';
+import { AutoOffComponent } from '../auto-off/auto-off.component';
 import { adaptiveList, tempWord, wheelToHs } from './light.calc';
+import { SegDragDirective } from '../../directives/seg-drag.directive';
+import { SoftCloseDirective } from '../../directives/soft-close.directive';
 
 type Mode = 'white' | 'color' | 'adaptive';
 const DAY = 86_400_000;
@@ -16,7 +19,7 @@ const DAY = 86_400_000;
   selector: 'wd-device-dialog',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HistoryListComponent, IconComponent],
+  imports: [AutoOffComponent, HistoryListComponent, IconComponent, SegDragDirective, SoftCloseDirective],
   templateUrl: './device-dialog.component.html',
   styleUrl: './device-dialog.component.scss',
 })
@@ -32,6 +35,13 @@ export class DeviceDialogComponent {
   private readonly chosen = signal<Mode | null>(null);
   /** Der Verlauf steht zugeklappt unter der Steuerung und laedt erst beim Aufklappen */
   protected readonly history = signal(false);
+  protected readonly asked = signal(false);
+  protected readonly log = viewChild(HistoryListComponent);
+
+  protected toggleHistory() {
+    this.asked.set(true);
+    this.history.update((open) => !open);
+  }
 
   private readonly power = inject(PowerService);
 
@@ -54,11 +64,13 @@ export class DeviceDialogComponent {
   protected readonly name = computed(() => this.ha.name(this.id()));
   /** Steht die Lampe in einem Raum mit Bewegungsmelder-Schalter, laesst sich dort Dauerlicht waehlen */
   protected readonly autoOff = computed(() => {
-    const e = ROOMS.find((r) => r.autoOff && [r.toggle, ...r.members, ...(r.extras ?? [])].includes(this.id()))?.autoOff;
-    return e && this.ha.entity(e) ? { id: e, on: this.ha.isOn(e) } : null;
+    const room = ROOMS.find((r) => r.autoOff && [r.toggle, ...r.members, ...(r.extras ?? [])].includes(this.id()));
+    return room?.autoOff && this.ha.entity(room.autoOff) ? room : null;
   });
   protected readonly on = computed(() => this.ha.isOn(this.id()));
   protected readonly dimmable = computed(() => this.modes().some((m) => m !== 'onoff'));
+  /** Gerade erst eingeschaltet kennt HA die Helligkeit noch nicht, der Regler spraenge sonst von 100 % */
+  protected readonly showLevel = computed(() => this.dimmable() && this.on() && this.attrs()['brightness'] != null);
   protected readonly hasWhite = computed(() => this.modes().includes('color_temp'));
   protected readonly hasColor = computed(() => this.modes().some((m) => ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'].includes(m)));
   protected readonly canAdapt = computed(() => this.hasWhite() && !!this.ha.entity(LIGHT_ADAPTIVE));
@@ -94,6 +106,7 @@ export class DeviceDialogComponent {
     this.id.set(id);
     this.chosen.set(null);
     this.history.set(false);
+    this.asked.set(false);
     this.from.set(now - 2 * DAY);
     this.to.set(now);
     this.dlg().nativeElement.showModal();

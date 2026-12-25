@@ -5,9 +5,9 @@ import { powerTariffs, spotPrice, tariffAt } from '../core/power.calc';
 import { statId } from '../core/power.model';
 import { Hass, HassConnection } from '../core/hass.types';
 import { DEMO_PRIVATE, DEMO_USER, DEMO_USERS, demoEvents, noise } from './demo-data';
-import { DEMO_LOADS, loadDayRows, meterRows, powerHistory, spotAt, stromResult, CAR_ID, carHourRows, carPowerHistory, odometerRows } from './demo-energy';
+import { DEMO_LOADS, carLog, loadDayRows, meterRows, powerHistory, spotAt, stromResult, CAR_ID, GOLF_ID, ODOMETER, carHourRows, carPowerHistory, golfKm, golfTrips, odometerRows } from './demo-energy';
 import { isWindow } from './demo-climate';
-import { CAR, DemoHome } from './demo-home';
+import { CAR, DemoHome, GOLF } from './demo-home';
 import { mapFile } from './demo-vacuum';
 
 const HOUR = 3_600_000;
@@ -64,7 +64,15 @@ export class DemoBackend extends HassBackend implements OnDestroy {
       case 'wohnung_strom/subscribe': {
         const send = () => { const r = stromResult(); cb({ ...r, parts: r.parts }); };
         setTimeout(send, 300);
-        const timer = setInterval(send, 60_000);
+        // HA meldet minuetlich; startet oder endet das Laden, kommt es gleich
+        let sent = carLog.length;
+        let at = Date.now();
+        const timer = setInterval(() => {
+          if (carLog.length === sent && Date.now() - at < 60_000) return;
+          sent = carLog.length;
+          at = Date.now();
+          send();
+        }, 2000);
         return () => clearInterval(timer);
       }
       case 'frontend/subscribe_system_data': {
@@ -131,6 +139,8 @@ export class DemoBackend extends HassBackend implements OnDestroy {
     for (const id of (msg['entity_ids'] as string[]) ?? []) {
       if (id === POWER_METER.power) { out[id] = powerHistory(from); continue; }
       if (id === CAR.power) { out[id] = carPowerHistory(from); continue; }
+      const part = (Object.keys(GOLF.trip) as (keyof typeof GOLF.trip)[]).find((k) => GOLF.trip[k] === id);
+      if (part) { out[id] = golfTrips(from, now)[part]; continue; }
       if (this.home.climate.has(id)) { out[id] = this.home.climate.history(id, from); continue; }
       if (isWindow(id)) { out[id] = this.home.climate.windowHistory(id, from); continue; }
       const e = this.home.states[id];
@@ -187,10 +197,11 @@ export class DemoBackend extends HassBackend implements OnDestroy {
     for (const l of [...DEMO_LOADS.map((x) => x.id), 'grundverbrauch']) {
       if (!ids.includes(statId(l))) continue;
       const from = Math.max(start, Date.now() - 400 * DAY);
-      out[statId(l)] = l === CAR_ID && power === 'hour' ? carHourRows(from) : loadDayRows(l, from);
+      out[statId(l)] = (l === CAR_ID || l === GOLF_ID) && power === 'hour' ? carHourRows(l, from) : loadDayRows(l, from);
     }
     for (const m of METERS) if (ids.includes(m.id)) out[m.id] = meterReadings(m.id);
     if (ids.includes(CAR.odometer)) out[CAR.odometer] = odometerRows(Math.max(start, Date.now() - 60 * DAY), end);
+    if (ids.includes(GOLF.odometer)) out[GOLF.odometer] = odometerRows(Math.max(start, Date.now() - 60 * DAY), end, ODOMETER.golf, golfKm);
     // Mittelwerte (Klima, Toner): sanfte Kurve um den jetzigen Wert
     for (const id of ids) {
       if (out[id]) continue;

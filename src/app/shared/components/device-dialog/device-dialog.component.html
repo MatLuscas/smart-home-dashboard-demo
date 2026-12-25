@@ -12,20 +12,23 @@
         <p class="muted small num usage">{{ u }}</p>
       }
       <div class="power">
-        @if (dimmable() && on()) {
-          <input
-            type="range"
-            min="1"
-            max="100"
-            [value]="level()"
-            [style.--lamp]="color()"
-            aria-label="Helligkeit"
-            (change)="setLevel($any($event.target).value)"
-          />
-          <span class="muted small num">{{ level() }} %</span>
-        } @else {
-          <span class="grow">{{ on() ? 'An' : 'Aus' }}</span>
-        }
+        <div class="level" [class.dim]="showLevel()">
+          <span class="word">{{ on() ? 'An' : 'Aus' }}</span>
+          @if (dimmable()) {
+            <span class="slide">
+              <input
+                type="range"
+                min="1"
+                max="100"
+                [value]="level()"
+                [style.--lamp]="color()"
+                aria-label="Helligkeit"
+                (change)="setLevel($any($event.target).value)"
+              />
+              <span class="muted small num">{{ level() }} %</span>
+            </span>
+          }
+        </div>
         <button
           type="button"
           class="switch"
@@ -35,18 +38,8 @@
           (click)="ha.toggle(id())"
         ></button>
       </div>
-      @if (autoOff(); as a) {
-        <div class="power">
-          <span class="grow">Automatisch ausschalten</span>
-          <button
-            type="button"
-            class="switch"
-            [class.on]="a.on"
-            [attr.aria-pressed]="a.on"
-            aria-label="Automatisch ausschalten"
-            (click)="ha.toggle(a.id)"
-          ></button>
-        </div>
+      @if (autoOff(); as r) {
+        <wd-auto-off [room]="r" />
       }
       @if (tabs().length) {
         <div class="seg" role="group" aria-label="Lichtfarbe">
@@ -103,12 +96,16 @@
           }
         }
       }
-      <button type="button" class="more" [attr.aria-expanded]="history()" (click)="history.set(!history())">
+      <button type="button" class="more" [attr.aria-expanded]="history()" (click)="toggleHistory()">
         <span class="grow">Verlauf</span><wd-icon name="chevron" [size]="16" class="chev" [class.up]="history()" />
       </button>
-      @if (history()) {
-        <wd-history-list [entities]="entities()" [from]="from()" [to]="to()" />
-      }
+      <div class="reveal" [class.open]="history() && log()?.loaded()">
+        <div>
+          @if (asked()) {
+            <wd-history-list [entities]="entities()" [from]="from()" [to]="to()" />
+          }
+        </div>
+      </div>
     </div>
   </div>
 </dialog>

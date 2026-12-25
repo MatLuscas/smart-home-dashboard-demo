@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation, computed, inject, input, signal } from '@angular/core';
 import { LaundryService, MachineTile } from '../../../core/laundry.service';
 import { VacuumService } from '../../../core/vacuum.service';
 import { COMMUTES, ROOMS, VACUUM, WORKPLACES } from '../../../core/config';
@@ -10,6 +10,7 @@ import { PowerService } from '../../../core/power.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { MachineTileComponent } from '../../../shared/components/machine-tile/machine-tile.component';
 import { decimal } from '../../../shared/utils/format';
+import { steadyFoot } from '../../../shared/components/auto-off/steady.calc';
 import { Jump, jumpFrom } from '../../../core/jump.service';
 
 /**
@@ -25,7 +26,7 @@ import { Jump, jumpFrom } from '../../../core/jump.service';
   imports: [IconComponent, MachineTileComponent],
   templateUrl: './now-strip.component.html',
   styleUrl: './now-strip.component.scss',
-  host: { '[class.empty]': '!shown().length' },
+  host: { '[class.no-tile]': '!shown().length', '[class.settled]': 'settled()' },
 })
 export class NowStripComponent {
   private readonly ha = inject(HassService);
@@ -35,6 +36,11 @@ export class NowStripComponent {
   private readonly vacuum = inject(VacuumService);
   /** all: alle Kacheln, lead: nur die wichtigste, rest: alle ausser ihr */
   readonly part = input<'all' | 'lead' | 'rest'>('all');
+
+  protected readonly settled = signal(false);
+  /** Neben „Alles aus“ wechselt die Kachel an ihrem Platz, darunter klappt sie auf und zu */
+  protected readonly enter = computed(() => (!this.settled() ? 'still' : this.part() === 'lead' ? 'fade-in' : 'grow-in'));
+  protected readonly leave = computed(() => (this.part() === 'lead' ? 'still' : 'shrink-out'));
 
   /** Ein Tipp auf die Kachel springt zum ausfuehrlichen Block */
   protected open(jump: Jump, link = '', auto = '') {
@@ -51,7 +57,11 @@ export class NowStripComponent {
   }
 
   constructor() {
-    this.power.start(inject(DestroyRef));
+    const destroy = inject(DestroyRef);
+    this.power.start(destroy);
+    // Beim Oeffnen der Seite steht alles gleich da, nur was danach kommt oder geht, bewegt sich
+    const timer = setTimeout(() => this.settled.set(true), 1000);
+    destroy.onDestroy(() => clearTimeout(timer));
   }
 
   protected readonly strom = computed(() => {
@@ -100,7 +110,7 @@ export class NowStripComponent {
     const route = entity && !isNaN(minutes) ? String(this.ha.entity(entity)?.attributes['route'] ?? '') : '';
     return {
       link: dest ? `maps://?daddr=${encodeURIComponent(dest)}&dirflg=d` : '',
-      tile: { id: 'commute', icon: 'car', ring: false, progress: 0, tone: 'blue', active: true, big: isNaN(minutes) ? 'Route' : `${minutes} min`, label: morning ? 'Zur Arbeit' : 'Nach Hause', foot: route ? `über ${route}` : '' },
+      tile: { id: 'commute', icon: 'car', ring: false, progress: 0, tone: 'blue', active: true, big: isNaN(minutes) ? 'Route' : `${minutes} min`, label: morning ? 'Zur Arbeit' : 'Nach Hause', foot: route ? `Über ${route}` : '' },
     };
   });
 
@@ -122,7 +132,7 @@ export class NowStripComponent {
   private readonly steady = computed(() =>
     ROOMS.filter((r) => r.autoOff && this.ha.entity(r.autoOff) && !this.ha.isOn(r.autoOff)).map((r) => ({
       entity: r.autoOff as string,
-      tile: { id: `steady-${r.id}`, icon: 'bulb', ring: false, progress: 0, tone: 'amber', active: true, big: r.name, label: 'Dauerlicht', foot: '' } as MachineTile,
+      tile: { id: `steady-${r.id}`, icon: 'bulb', ring: false, progress: 0, tone: 'amber', active: true, big: r.name, label: 'Dauerlicht', foot: steadyFoot(r.steadyUntil ? this.ha.entity(r.steadyUntil) : undefined) } as MachineTile,
     })),
   );
 

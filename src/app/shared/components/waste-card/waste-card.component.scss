@@ -50,8 +50,10 @@
   .dates {
     flex-direction: column;
   }
-  .bin:not(.open) .dates {
-    display: none;
+  .bin:not(.open) .reveal {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
   }
 }
 .bname {

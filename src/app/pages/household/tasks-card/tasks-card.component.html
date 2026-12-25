@@ -6,37 +6,54 @@
       <wd-icon name="plus" [size]="18" />
     </button>
   </div>
-  <div class="row-list">
-    @for (t of tasks(); track t.uid) {
-      <div class="task">
-        <button type="button" class="what" (click)="open(t.uid)">
-          <b>{{ t.name }}</b>
-          <span class="muted small">{{ t.lastText }}</span>
-        </button>
-        <span class="pill sm due" [class.red]="t.days < 0" [class.amber]="t.days === 0">{{
-          t.dueText
-        }}</span>
-        <button type="button" class="btn sm" (click)="done(t.uid)">Erledigt</button>
+  <div class="list">
+    <div class="row-list">
+      @for (t of soon(); track t.uid) {
+        <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: t }" />
+      } @empty {
+        <p class="muted small" animate.enter="fade-in">
+          {{ empty() ? 'Noch keine Aufgaben' : 'Gerade nichts fällig' }}
+        </p>
+      }
+    </div>
+    <div class="reveal" [class.open]="showLater()">
+      <div>
+        <div class="row-list rest">
+          @for (t of later(); track t.uid) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: t }" />
+          }
+        </div>
       </div>
-    } @empty {
-      <p class="muted small">{{ empty() ? 'Noch keine Aufgaben' : 'Gerade nichts fällig' }}</p>
-    }
+    </div>
   </div>
-  @if (later()) {
+  @if (later().length) {
     <button
       type="button"
       class="more"
       [attr.aria-expanded]="showLater()"
       (click)="showLater.set(!showLater())"
     >
-      <span class="grow">{{ showLater() ? 'Weniger' : later() + ' weitere Aufgaben' }}</span
+      <span class="grow">{{ showLater() ? 'Weniger' : later().length + ' weitere Aufgaben' }}</span
       ><wd-icon name="chevron" [size]="16" class="chev" [class.up]="showLater()" />
     </button>
   }
 </section>
 
+<ng-template #row let-t>
+  <div class="task" animate.enter="fade-in">
+    <button type="button" class="what hit" (click)="open(t.uid)">
+      <b>{{ t.name }}</b>
+      <span class="muted small">{{ t.lastText }}</span>
+    </button>
+    <span class="pill sm due" [class.red]="t.days < 0" [class.amber]="t.days === 0">{{
+      t.dueText
+    }}</span>
+    <button type="button" class="btn sm" (click)="done(t.uid)">Erledigt</button>
+  </div>
+</ng-template>
+
 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Esc schliesst den Dialog -->
-<dialog #dlg (click)="closeOnBackdrop($event)" (close)="editing.set(null)">
+<dialog #dlg (click)="closeOnBackdrop($event)" (close)="closed()">
   @if (editing() === 'new') {
     <form class="dialog-form" (submit)="$event.preventDefault(); create(name, rhythm, days)">
       <div class="dialog-head">

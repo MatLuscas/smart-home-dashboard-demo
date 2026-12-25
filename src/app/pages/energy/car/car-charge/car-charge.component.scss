@@ -1,0 +1,51 @@
+@use 'shared';
+@use 'dialog';
+@use 'seg';
+
+/* Nur der Dialog, im Raster der Seite kein eigenes Feld */
+:host {
+  display: contents;
+}
+.body {
+  padding: 0 20px 16px;
+}
+/* Der Platz ist da, bevor die Kurve geladen ist */
+.chart {
+  min-height: 232px;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 130px;
+  margin: 8px 0 4px;
+  border-bottom: 1px solid var(--wd-line);
+}
+.area {
+  fill: var(--wd-blue-bg);
+}
+.stroke {
+  fill: none;
+  stroke: var(--wd-blue);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.sums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.big {
+  font-size: 20px;
+}
+.goal {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}

@@ -1,13 +1,18 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, inject, signal } from '@angular/core';
 import { BRING_LISTS, DRYER } from '../../core/config';
 import { DataService } from '../../core/data.service';
 import { LaundryService } from '../../core/laundry.service';
 import { HassService } from '../../core/hass.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { SwapDirective } from '../../shared/directives/swap.directive';
 import { MachineTileComponent } from '../../shared/components/machine-tile/machine-tile.component';
 import { EventsCardComponent } from '../../shared/components/events-card/events-card.component';
 import { TasksCardComponent } from './tasks-card/tasks-card.component';
 import { WasteCardComponent } from '../../shared/components/waste-card/waste-card.component';
+
+/** So viele zuletzt gekaufte stehen da, der Rest klappt auf; geht bei 2, 3, 4 und 6 Spalten auf */
+const SHORT = 12;
 
 interface TodoItem { uid: string; summary: string; status: 'needs_action' | 'completed'; description?: string }
 
@@ -16,7 +21,7 @@ interface TodoItem { uid: string; summary: string; status: 'needs_action' | 'com
   selector: 'wd-household',
   encapsulation: ViewEncapsulation.ShadowDom,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, EventsCardComponent, MachineTileComponent, TasksCardComponent, WasteCardComponent],
+  imports: [NgTemplateOutlet, SwapDirective, IconComponent, EventsCardComponent, MachineTileComponent, TasksCardComponent, WasteCardComponent],
   templateUrl: './household.component.html',
   styleUrl: './household.component.scss',
 })
@@ -28,6 +33,7 @@ export class HouseholdComponent {
   protected readonly lists = BRING_LISTS;
   /** Wer unterwegs ist, dessen Handy liegt kaum in der Wohnung */
   protected readonly list = signal(BRING_LISTS[0].entity);
+  protected readonly SHORT = SHORT;
   protected readonly showBought = signal(false);
   private readonly items = signal<TodoItem[]>([]);
 
@@ -39,6 +45,8 @@ export class HouseholdComponent {
     const active = !!this.data.dryer()?.active;
     return DRYER.warnings.filter((w) => this.ha.isOn(w.entity) && (!('onlyActive' in w) || active)).map((w) => w.text);
   });
+  /** Keine Maschine laeuft, ist fertig oder noch voll: am Handy steht dann Einkaufen oben */
+  protected readonly idle = computed(() => !this.warnings().length && this.machines().every((m) => !m.active && !m.done && !m.tone));
   /** HA meldet jede Aenderung der Liste, auch die aus der Bring-App */
   private readonly subscribe = effect((onCleanup) => {
     const connection = this.ha.connection();

@@ -1,9 +1,9 @@
 @use 'shared';
 
-/* Breit: Grundriss 70 %, Liste 30 %, beide fuellen den Bildschirm; die Liste scrollt in sich */
+/* Breit: Grundriss links, Liste rechts, beide fuellen den Bildschirm; die Liste scrollt in sich */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  grid-template-columns: shared.$split;
   gap: 20px;
   height: 100%;
 }
@@ -75,9 +75,7 @@ h3:first-child {
 }
 .name {
   font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .bar {
   grid-column: 1 / -1;

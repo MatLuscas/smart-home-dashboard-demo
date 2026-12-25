@@ -45,14 +45,19 @@ export interface Room {
   extras?: string[];
   /** Schalter, ob der Bewegungsmelder das Licht ausschalten darf (aus: Dauerlicht, Automation kuche_automatisch_aus) */
   autoOff?: string;
+  /** Ende des Dauerlichts (input_datetime), gesetzt vom Skript STEADY_SCRIPT; vor 2001 heisst bis Gute Nacht */
+  steadyUntil?: string;
 }
+
+/** Dauerlicht mit Ablauf: Skript in HA, bekommt die Stunden (0: bis Gute Nacht) */
+export const STEADY_SCRIPT = 'dauerlicht';
 
 export const ROOMS: Room[] = [
   { id: 'wohnzimmer', name: 'Wohnzimmer', icon: 'sofa', toggle: 'light.wohnzimmer_licht', members: ['light.stehlampe', 'light.schnapsregal'] },
   { id: 'esszimmer', name: 'Esszimmer', icon: 'fork', toggle: 'light.esszimmer_licht',
     members: ['light.tisch', 'light.glasschrank', 'light.regal', 'light.esszimmer_schrank'] },
   { id: 'kuche', name: 'Küche', icon: 'pot', toggle: 'light.kuche_licht', members: ['switch.kuchenlampe'],
-    autoOff: 'input_boolean.kuche_automatisch_aus' },
+    autoOff: 'input_boolean.kuche_automatisch_aus', steadyUntil: 'input_datetime.kuche_dauerlicht_bis' },
   { id: 'flur', name: 'Flur', icon: 'hall', toggle: 'light.flur_licht', members: ['light.router', 'switch.lichterkette'] },
   // Deckenlicht bewusst nicht im Raumlicht: "Licht an" (Siri, Raum-Kachel) soll nur die Betten einschalten
   { id: 'schlafzimmer', name: 'Schlafzimmer', icon: 'bed', toggle: 'light.schlafzimmer_licht', members: [],
@@ -140,10 +145,15 @@ export const SCENE_NAMES: Record<string, string> = { 'scene.fernsehen_pause': 'F
 
 export const VACATION = 'input_boolean.urlaubsmodus';
 export const GUEST = 'input_boolean.besuch_da';
+/** Nach dem letzten Schliessen der Wohnungstuer hat sich drinnen jemand bewegt: es ist jemand da, auch ohne Handy */
+export const MOVED_INSIDE = 'binary_sensor.bewegung_nach_wohnungstur';
 /** Lampen, deren Weiss dem Tageslicht folgt (Automation licht_adaptiv), durch Kommas getrennt */
 export const LIGHT_ADAPTIVE = 'input_text.licht_adaptiv';
 /** Lampen, deren Adaptiv eine Szene gerade aussetzt, bis sie ausgehen (Automation licht_adaptiv_pause) */
 export const LIGHT_ADAPTIVE_PAUSE = 'input_text.licht_adaptiv_pause';
+
+/** Was vor "Alles aus" brannte, fuer alle Geraete (undo.calc.ts, pack) */
+export const ALL_OFF_BEFORE = 'input_text.licht_vor_alles_aus';
 
 /** Personen in HA: Anwesenheit aus WLAN (FRITZ!Box) und, wo die App installiert ist, GPS. */
 export const PEOPLE: { entity: string; name: string }[] = [];

@@ -1,0 +1,37 @@
+@use 'shared';
+@use 'seg';
+
+.moods {
+  margin: 4px 0 8px;
+}
+.dev {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.dname {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+/* Der Platz bleibt frei, so bricht der Name beim Einschalten nicht um */
+.level {
+  width: 40%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--lamp, var(--wd-amber));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+.level.shown {
+  opacity: 1;
+  visibility: visible;
+}
